@@ -19,6 +19,10 @@ public class CommentController {
 
     private final CreateCommentUseCase createCommentUseCase;
 
+    public CommentController(CreateCommentUseCase createCommentUseCase) {
+        this.createCommentUseCase = createCommentUseCase;
+    }
+
     @PostMapping
     public BaseResponseEntity<CreateCommentResponseVo> createComment(
             @PathVariable("postUuid") UUID postUuid,
