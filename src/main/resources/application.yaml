@@ -40,6 +40,3 @@ eureka:
 springdoc:
   api-docs:
     path: /api/docs
-    enabled: ${SWAGGER_ENABLED:false}
-  swagger-ui:
-    enabled: false
