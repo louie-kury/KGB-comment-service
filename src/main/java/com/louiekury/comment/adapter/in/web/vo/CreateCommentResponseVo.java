@@ -2,12 +2,11 @@ package com.louiekury.comment.adapter.in.web.vo;
 
 import java.util.UUID;
 
-public class CreateCommentResponseVo {
-
-    private UUID uuid;
-    private UUID parentCommentUuid;
-    private UUID authorUuid;
-    private Integer depth;
-    private String content;
-
+public record CreateCommentResponseVo(
+        UUID commentUuid,
+        UUID postUuid,
+        UUID parentCommentUuid,
+        UUID authorUuid,
+        Integer depth,
+        String content) {
 }
