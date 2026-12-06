@@ -12,7 +12,6 @@ public class CommentVoMapper {
     public CreateCommentRequestDto toCreateCommentDto(UUID postUuid, CreateCommentRequestVo requestVo) {
         return CreateCommentRequestDto.builder()
                 .postUuid(postUuid)
-                .uuid(requestVo.getUuid())
                 .parentCommentUuid(requestVo.getParentCommentUuid())
                 .authorUuid(requestVo.getAuthorUuid())
                 .depth(requestVo.getDepth())

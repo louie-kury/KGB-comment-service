@@ -10,7 +10,6 @@ import java.util.UUID;
 public class CreateCommentRequestDto {
 
     private final UUID postUuid;
-    private final UUID uuid;
     private final UUID parentCommentUuid;
     private final UUID authorUuid;
     private final Integer depth;
