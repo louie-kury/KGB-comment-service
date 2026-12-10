@@ -1,16 +1,11 @@
 package com.louiekury.comment.adapter.in.web.vo;
 
-import lombok.Getter;
+import io.swagger.v3.oas.annotations.media.Schema;
 
-import java.util.UUID;
+@Schema(title = "일반 댓글", additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+public class CreateCommentRequestVo extends CommentContentRequestVo implements WriteCommentRequestVo {
 
-@Getter
-public class CreateCommentRequestVo {
-
-    private UUID uuid;
-    private UUID parentCommentUuid;
-    private UUID authorUuid;
-    private Integer depth;
-    private String content;
-
+    CreateCommentRequestVo(Object content) {
+        setContent(content);
+    }
 }

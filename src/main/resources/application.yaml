@@ -2,6 +2,24 @@ spring:
   application:
     name: comment-service
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        "[enable.idempotence]": true
+        "[max.block.ms]": 3000
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      max-poll-records: 100
+    listener:
+      ack-mode: batch
+
+  jpa:
+    properties:
+      hibernate.type.preferred_uuid_jdbc_type: CHAR
+
   datasource:
     url: ${MYSQL_URL}
     username: ${MYSQL_USERNAME}
@@ -15,6 +33,10 @@ spring:
 
 server:
   port: 8080
+
+comment:
+  created-topic: community.comment-created.v1
+  like-topic: community.comment.like.v1
 
 management:
   endpoints:
@@ -38,5 +60,6 @@ eureka:
     hostname: ${EUREKA_INSTANCE_HOSTNAME}
 
 springdoc:
+  default-flat-param-object: true
   api-docs:
     path: /api/docs
