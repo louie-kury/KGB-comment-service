@@ -2,12 +2,7 @@ package com.louiekury.comment;
 
 import com.louiekury.comment.application.port.in.command.CreateCommentUseCase;
 import com.louiekury.comment.application.port.in.dto.CreateCommentRequestDto;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import jakarta.persistence.EntityManager;
-import java.nio.charset.StandardCharsets;
-import java.time.Instant;
-import java.util.Date;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -18,7 +13,6 @@ import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -53,7 +47,6 @@ class UpdateCommentIntegrationTest {
     @Autowired private EntityManager entityManager;
     @Autowired private CreateCommentUseCase createCommentUseCase;
     @Autowired private PlatformTransactionManager transactionManager;
-    @Value("${INTERNAL_JWT_SECRET}") private String secret;
 
     @BeforeEach
     void insertPost() {
@@ -179,11 +172,7 @@ class UpdateCommentIntegrationTest {
     }
 
     private MockHttpServletRequestBuilder edit(UUID commentUuid, UUID accountUuid, String json) {
-        String token = Jwts.builder().issuer("gateway").audience().add("comment-service").and()
-                .subject(accountUuid.toString()).claim("accountId", accountUuid.toString())
-                .expiration(Date.from(Instant.now().plusSeconds(60)))
-                .signWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8))).compact();
         return patch(PATH, commentUuid).header("X-Account-Id", accountUuid.toString())
-                .header("X-Internal-Token", token).contentType(MediaType.APPLICATION_JSON).content(json);
+                .contentType(MediaType.APPLICATION_JSON).content(json);
     }
 }
