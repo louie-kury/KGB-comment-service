@@ -22,8 +22,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS, statements = {
-        "insert into post (uuid) values ('a0000000-0000-4000-8000-000000000001'), ('a0000000-0000-4000-8000-000000000002')",
-        "insert into post (uuid, deleted_at) values ('a0000000-0000-4000-8000-000000000003', current_timestamp)"
+        """
+        insert into post (uuid, author_uuid, deleted_at) values
+          ('a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', null),
+          ('a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', null),
+          ('a0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000003', current_timestamp);
+        """
 })
 class CreateCommentIntegrationTest {
 

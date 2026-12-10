@@ -51,8 +51,8 @@ class UpdateCommentIntegrationTest {
     @BeforeEach
     void insertPost() {
         new TransactionTemplate(transactionManager).executeWithoutResult((TransactionStatus status) ->
-                entityManager.createNativeQuery("insert into post (uuid) values (:uuid)")
-                        .setParameter("uuid", postUuid.toString()).executeUpdate());
+                entityManager.createNativeQuery("insert into post (uuid, author_uuid) values (:uuid, :author)")
+                        .setParameter("uuid", postUuid.toString()).setParameter("author", authorUuid.toString()).executeUpdate());
     }
 
     @Test

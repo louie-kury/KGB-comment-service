@@ -1,7 +1,18 @@
 CREATE TABLE post (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     uuid CHAR(36) NOT NULL UNIQUE,
+    author_uuid CHAR(36) NOT NULL,
     deleted_at TIMESTAMP NULL
+);
+
+CREATE TABLE outbox (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    event_id CHAR(36) NOT NULL UNIQUE,
+    event_type VARCHAR(100) NOT NULL,
+    aggregate_uuid CHAR(36) NOT NULL,
+    payload JSON NOT NULL,
+    occurred_at TIMESTAMP(6) NOT NULL,
+    published_at TIMESTAMP(6) NULL
 );
 
 CREATE TABLE post_comment (

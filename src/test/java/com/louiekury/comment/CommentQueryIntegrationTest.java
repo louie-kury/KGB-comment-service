@@ -136,8 +136,8 @@ class CommentQueryIntegrationTest {
     }
 
     private void insertPost(UUID uuid) {
-        entityManager.createNativeQuery("insert into post (uuid) values (:uuid)")
-                .setParameter("uuid", uuid.toString()).executeUpdate();
+        entityManager.createNativeQuery("insert into post (uuid, author_uuid) values (:uuid, :author)")
+                .setParameter("uuid", uuid.toString()).setParameter("author", viewerUuid.toString()).executeUpdate();
     }
 
     private UUID insertComment(UUID post, UUID parent, int depth, int minute, int likes, boolean deleted) {

@@ -3,6 +3,7 @@ package com.louiekury.comment.application.service.command;
 import com.louiekury.comment.application.port.in.command.CreateCommentUseCase;
 import com.louiekury.comment.application.port.in.dto.CreateCommentRequestDto;
 import com.louiekury.comment.application.port.in.dto.CreateCommentResponseDto;
+import com.louiekury.comment.application.port.out.CommentCreatedEvent;
 import com.louiekury.comment.application.port.out.CommentRepositoryPort;
 import com.louiekury.comment.domain.model.CommentContent;
 import com.louiekury.comment.domain.model.CommentDomain;
@@ -25,12 +26,14 @@ public class CreateCommentService implements CreateCommentUseCase {
         UUID postUuid = createCommentRequestDto.getPostUuid();
         UUID parentCommentUuid = createCommentRequestDto.getParentCommentUuid();
         CommentContent commentContent = CommentContent.of(createCommentRequestDto.getContent());
-        commentRepositoryPort.lockPostForCreation(postUuid);
+        UUID postAuthorUuid = commentRepositoryPort.lockPostAndGetAuthorUuid(postUuid);
         CommentDomain parentCommentDomain = parentCommentUuid == null ? null
                 : commentRepositoryPort.getParentForReply(parentCommentUuid);
         CommentDomain commentDomain = CommentDomain.create(postUuid, createCommentRequestDto.getAuthorUuid(),
                 commentContent, parentCommentDomain);
-        commentRepositoryPort.insert(commentDomain);
+        UUID recipientUuid = parentCommentDomain == null ? postAuthorUuid : parentCommentDomain.getAuthorUuid();
+        CommentCreatedEvent commentCreatedEvent = new CommentCreatedEvent(commentDomain, recipientUuid);
+        commentRepositoryPort.insertWithCreatedEvent(commentDomain, commentCreatedEvent);
         return new CreateCommentResponseDto(commentDomain);
     }
 }

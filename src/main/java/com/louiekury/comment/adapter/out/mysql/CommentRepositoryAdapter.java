@@ -1,10 +1,13 @@
 package com.louiekury.comment.adapter.out.mysql;
 
+import com.louiekury.comment.adapter.out.mysql.entity.CommentCreatedOutboxEntity;
 import com.louiekury.comment.adapter.out.mysql.entity.CommentEntity;
 import com.louiekury.comment.adapter.out.mysql.mapper.CommentEntityMapper;
+import com.louiekury.comment.adapter.out.mysql.repository.CommentCreatedOutboxRepository;
 import com.louiekury.comment.adapter.out.mysql.repository.CommentReadRepository;
 import com.louiekury.comment.adapter.out.mysql.repository.CommentRepository;
 import com.louiekury.comment.adapter.out.mysql.repository.PostRepository;
+import com.louiekury.comment.application.port.out.CommentCreatedEvent;
 import com.louiekury.comment.application.port.out.CommentRepositoryPort;
 import com.louiekury.comment.domain.exception.CommentException;
 import com.louiekury.comment.domain.exception.CommentException.Reason;
@@ -12,6 +15,7 @@ import com.louiekury.comment.domain.model.CommentDomain;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.springframework.stereotype.Repository;
+import tools.jackson.databind.ObjectMapper;
 
 @Repository
 public class CommentRepositoryAdapter implements CommentRepositoryPort {
@@ -20,20 +24,25 @@ public class CommentRepositoryAdapter implements CommentRepositoryPort {
     private final CommentReadRepository commentReadRepository;
     private final PostRepository postRepository;
     private final CommentEntityMapper commentEntityMapper;
+    private final CommentCreatedOutboxRepository commentCreatedOutboxRepository;
+    private final ObjectMapper objectMapper;
 
     public CommentRepositoryAdapter(CommentRepository commentRepository,
                                     CommentReadRepository commentReadRepository, PostRepository postRepository,
-                                    CommentEntityMapper commentEntityMapper) {
+                                    CommentEntityMapper commentEntityMapper,
+                                    CommentCreatedOutboxRepository commentCreatedOutboxRepository, ObjectMapper objectMapper) {
         this.commentRepository = commentRepository;
         this.commentReadRepository = commentReadRepository;
         this.postRepository = postRepository;
         this.commentEntityMapper = commentEntityMapper;
+        this.commentCreatedOutboxRepository = commentCreatedOutboxRepository;
+        this.objectMapper = objectMapper;
     }
 
     @Override
-    public void lockPostForCreation(UUID postUuid) {
-        postRepository.findByUuidAndDeletedAtIsNull(postUuid)
-                .orElseThrow(() -> new CommentException(Reason.NOT_FOUND, "게시글을 찾을 수 없습니다."));
+    public UUID lockPostAndGetAuthorUuid(UUID postUuid) {
+        return postRepository.findByUuidAndDeletedAtIsNull(postUuid)
+                .orElseThrow(() -> new CommentException(Reason.NOT_FOUND, "게시글을 찾을 수 없습니다.")).getAuthorUuid();
     }
 
     @Override
@@ -44,8 +53,10 @@ public class CommentRepositoryAdapter implements CommentRepositoryPort {
     }
 
     @Override
-    public void insert(CommentDomain commentDomain) {
+    public void insertWithCreatedEvent(CommentDomain commentDomain, CommentCreatedEvent commentCreatedEvent) {
         commentRepository.save(commentEntityMapper.toCommentEntity(commentDomain));
+        commentCreatedOutboxRepository.save(new CommentCreatedOutboxEntity(commentCreatedEvent,
+                objectMapper.writeValueAsString(commentCreatedEvent)));
     }
 
     @Override

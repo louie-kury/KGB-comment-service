@@ -39,8 +39,8 @@ class DeleteCommentIntegrationTest {
     @BeforeEach
     void insertPost() {
         transactionTemplate.executeWithoutResult((TransactionStatus transactionStatus) ->
-                entityManager.createNativeQuery("insert into post (uuid) values (:uuid)")
-                        .setParameter("uuid", postUuid.toString()).executeUpdate());
+                entityManager.createNativeQuery("insert into post (uuid, author_uuid) values (:uuid, :author)")
+                        .setParameter("uuid", postUuid.toString()).setParameter("author", authorUuid.toString()).executeUpdate());
     }
 
     @Test

@@ -17,7 +17,13 @@ public class PostEntity {
     @Column(name = "uuid", nullable = false, length = 36)
     private UUID uuid;
 
+    @Column(name = "author_uuid", nullable = false, length = 36)
+    private UUID authorUuid;
+
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
+    public UUID getAuthorUuid() {
+        return authorUuid;
+    }
 }
