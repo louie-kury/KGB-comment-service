@@ -6,11 +6,11 @@ import java.util.function.Consumer;
 
 public interface CommentRepositoryPort {
 
-    void lockPostForCreation(UUID postUuid);
+    UUID lockPostAndGetAuthorUuid(UUID postUuid);
 
     CommentDomain getParentForReply(UUID parentCommentUuid);
 
-    void insert(CommentDomain commentDomain);
+    void insertWithCreatedEvent(CommentDomain commentDomain, CommentCreatedEvent commentCreatedEvent);
 
     void changeOwnedComment(UUID commentUuid, UUID authorUuid, Consumer<CommentDomain> change);
 

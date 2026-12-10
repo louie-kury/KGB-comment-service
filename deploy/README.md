@@ -46,3 +46,9 @@ Kafka 브로커에서 아래 명령으로 좋아요 토픽을 준비합니다. �
 ```
 
 Actions 에서 개발 PC 배포 또는 운영 EC2 배포가 성공했는지 확인합니다. 실패 로그에는 비어 있는 키 이름만 나오고 값은 나오지 않습니다.
+
+## 댓글 등록 이벤트
+
+일반 댓글과 대댓글은 저장 시 기존 `svc_community.outbox` 테이블에 이벤트도 함께 기록합니다. 발행기는 커밋된 이벤트를 `community.comment-created.v1`에 보내며 Kafka 키는 `postUuid`입니다. 전송 확인에 실패한 이벤트는 같은 `eventId`와 본문으로 재시도합니다. 소비자는 `eventId`로 중복을 처리할 수 있습니다. 토픽 자동 생성이 꺼진 환경에서는 배포 전에 이 토픽을 준비합니다.
+
+두 종류 모두 `eventType=COMMENT_CREATED`, `schemaVersion=1`, `eventId`, `occurredAt`(UTC), `postUuid`, `commentUuid`, `commentAuthorUuid`를 보냅니다. 일반 댓글은 `postAuthorUuid`와 `parentCommentUuid: null`을, 대댓글은 직계 부모의 `parentCommentUuid`와 `parentCommentAuthorUuid`를 보냅니다.
