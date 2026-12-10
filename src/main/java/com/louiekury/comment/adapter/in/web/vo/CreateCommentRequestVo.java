@@ -1,12 +1,11 @@
 package com.louiekury.comment.adapter.in.web.vo;
 
-import java.util.UUID;
+import io.swagger.v3.oas.annotations.media.Schema;
 
-public class CreateCommentRequestVo extends CommentContentRequestVo {
+@Schema(title = "일반 댓글", additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+public class CreateCommentRequestVo extends CommentContentRequestVo implements WriteCommentRequestVo {
 
-    private UUID parentCommentUuid;
-
-    public UUID getParentCommentUuid() {
-        return parentCommentUuid;
+    CreateCommentRequestVo(Object content) {
+        setContent(content);
     }
 }

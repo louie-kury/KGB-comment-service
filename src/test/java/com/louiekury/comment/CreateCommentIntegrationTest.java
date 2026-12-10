@@ -1,6 +1,7 @@
 package com.louiekury.comment;
 
 import jakarta.persistence.EntityManager;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,17 @@ class CreateCommentIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private EntityManager entityManager;
+
+    @Test
+    void acceptsAnExplicitNullParentAndRejectsInvalidParentText() throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("content", "일반 댓글");
+        body.put("parentCommentUuid", null);
+        assertThat(create(POST, body, 1).get("parentCommentUuid").isNull()).isTrue();
+        body.put("parentCommentUuid", "0");
+        mockMvc.perform(authenticated(POST, body)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
 
     @Test
     void createsCommentsThroughDepthFourAndLeavesOptionalColumnsNull() throws Exception {

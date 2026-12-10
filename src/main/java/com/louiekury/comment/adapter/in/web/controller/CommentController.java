@@ -8,6 +8,8 @@ import com.louiekury.comment.adapter.in.web.vo.GetCommentResponseVo;
 import com.louiekury.comment.adapter.in.web.vo.UpdateCommentRequestVo;
 import com.louiekury.comment.adapter.in.web.vo.CreateCommentRequestVo;
 import com.louiekury.comment.adapter.in.web.vo.CreateCommentResponseVo;
+import com.louiekury.comment.adapter.in.web.vo.CreateReplyRequestVo;
+import com.louiekury.comment.adapter.in.web.vo.WriteCommentRequestVo;
 import com.louiekury.comment.application.port.in.command.CreateCommentUseCase;
 import com.louiekury.comment.application.port.in.command.DeleteCommentUseCase;
 import com.louiekury.comment.application.port.in.command.UpdateCommentUseCase;
@@ -18,6 +20,9 @@ import com.louiekury.comment.application.port.in.dto.GetCommentResponseDto;
 import com.louiekury.comment.application.port.in.dto.UpdateCommentRequestDto;
 import com.louiekury.comment.application.port.in.query.GetCommentsUseCase;
 import com.louiekury.comment.common.response.BaseResponseEntity;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -57,12 +62,24 @@ public class CommentController {
 
     @PostMapping("/posts/{postUuid}/comments")
     @ResponseStatus(HttpStatus.CREATED)
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(
+            mediaType = "application/json",
+            schema = @Schema(oneOf = {CreateCommentRequestVo.class, CreateReplyRequestVo.class}),
+            examples = {
+                    @ExampleObject(name = "comment", summary = "일반 댓글", description = "댓글 본문만 입력하세요.", value = """
+                            {"content": "일반 댓글입니다."}
+                            """),
+                    @ExampleObject(name = "reply", summary = "대댓글", description = "parentCommentUuid에는 답글을 달 댓글의 UUID를 입력하세요.",
+                            value = """
+                            {"content": "답글입니다.", "parentCommentUuid": "e7cc858f-3698-454b-80d9-1ad87ce4f166"}
+                            """)
+            }))
     public BaseResponseEntity<CreateCommentResponseVo> createComment(
             @PathVariable("postUuid") UUID postUuid,
             WebRequest webRequest,
-            @Valid @RequestBody CreateCommentRequestVo createCommentRequestVo) {
+            @Valid @RequestBody WriteCommentRequestVo writeCommentRequestVo) {
         UUID authorUuid = gatewayCommentAuthor.requireAuthorUuid(webRequest);
-        CreateCommentRequestDto createCommentRequestDto = commentVoMapper.toCreateCommentDto(postUuid, authorUuid, createCommentRequestVo);
+        CreateCommentRequestDto createCommentRequestDto = commentVoMapper.toCreateCommentDto(postUuid, authorUuid, writeCommentRequestVo);
         CreateCommentResponseDto createCommentResponseDto = createCommentUseCase.createComment(createCommentRequestDto);
         return BaseResponseEntity.created(commentVoMapper.toCreateCommentResponseVo(createCommentResponseDto),
                 "댓글을 작성했습니다.");
