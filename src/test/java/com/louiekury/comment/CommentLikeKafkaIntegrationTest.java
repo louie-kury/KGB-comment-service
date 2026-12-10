@@ -5,13 +5,8 @@ import com.louiekury.comment.application.port.in.command.CreateCommentUseCase;
 import com.louiekury.comment.application.port.in.command.DeleteCommentUseCase;
 import com.louiekury.comment.application.port.in.dto.CommentLikeCommand;
 import com.louiekury.comment.application.port.in.dto.CreateCommentRequestDto;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import jakarta.persistence.EntityManager;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.time.Instant;
-import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -19,7 +14,6 @@ import org.apache.kafka.common.errors.TimeoutException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
@@ -63,7 +57,6 @@ class CommentLikeKafkaIntegrationTest {
     @Autowired private DeleteCommentUseCase deleteCommentUseCase;
     @Autowired private ApplyCommentLikeBatchUseCase applyCommentLikeBatchUseCase;
     @MockitoSpyBean(name = "kafkaTemplate") private KafkaTemplate<?, ?> kafkaTemplate;
-    @Value("${INTERNAL_JWT_SECRET}") private String secret;
 
     @BeforeEach
     void insertPost() {
@@ -123,7 +116,7 @@ class CommentLikeKafkaIntegrationTest {
         UUID replyUuid = create(rootUuid);
         String key = UUID.randomUUID().toString();
         mockMvc.perform(put(PATH, rootUuid).header("Idempotency-Key", key)).andExpect(status().isUnauthorized());
-        mockMvc.perform(delete(PATH, replyUuid).header("Idempotency-Key", key).header("X-Account-Id", actorUuid))
+        mockMvc.perform(delete(PATH, replyUuid).header("Idempotency-Key", key))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(login(put(PATH, rootUuid), actorUuid)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
@@ -185,11 +178,7 @@ class CommentLikeKafkaIntegrationTest {
     }
 
     private MockHttpServletRequestBuilder login(MockHttpServletRequestBuilder request, UUID accountUuid) {
-        String token = Jwts.builder().issuer("gateway").audience().add("comment-service").and()
-                .subject(accountUuid.toString()).claim("accountId", accountUuid.toString())
-                .expiration(Date.from(Instant.now().plusSeconds(60)))
-                .signWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8))).compact();
-        return request.header("X-Account-Id", accountUuid.toString()).header("X-Internal-Token", token);
+        return request.header("X-Account-Id", accountUuid.toString());
     }
 
     private void assertCounts(UUID commentUuid, long expected) {

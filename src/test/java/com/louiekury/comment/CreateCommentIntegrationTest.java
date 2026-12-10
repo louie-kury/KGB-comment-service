@@ -1,16 +1,10 @@
 package com.louiekury.comment;
 
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import jakarta.persistence.EntityManager;
-import java.nio.charset.StandardCharsets;
-import java.time.Instant;
-import java.util.Date;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -42,7 +36,6 @@ class CreateCommentIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private EntityManager entityManager;
-    @Value("${INTERNAL_JWT_SECRET}") private String secret;
 
     @Test
     void createsCommentsThroughDepthFourAndLeavesOptionalColumnsNull() throws Exception {
@@ -93,13 +86,11 @@ class CreateCommentIntegrationTest {
     @Test
     void requiresGatewayIdentityAndNonblankContentWithinLimit() throws Exception {
         mockMvc.perform(request(POST, Map.of("content", "댓글"))).andExpect(status().isUnauthorized());
-        mockMvc.perform(request(POST, Map.of("content", "댓글")).header("X-Account-Id", AUTHOR))
-                .andExpect(status().isUnauthorized());
-        mockMvc.perform(request(POST, Map.of("content", "댓글")).header("X-Account-Id", UUID.randomUUID())
-                        .header("X-Internal-Token", token("comment-service")))
-                .andExpect(status().isUnauthorized());
-        mockMvc.perform(request(POST, Map.of("content", "댓글")).header("X-Account-Id", AUTHOR)
-                        .header("X-Internal-Token", token("board-service")))
+        for (String invalidAccountId : new String[]{"", "invalid", "1-1-1-1-1"}) {
+            mockMvc.perform(request(POST, Map.of("content", "댓글")).header("X-Account-Id", invalidAccountId))
+                    .andExpect(status().isUnauthorized());
+        }
+        mockMvc.perform(request(POST, Map.of("content", "댓글")).header("X-Account-Id", AUTHOR, UUID.randomUUID()))
                 .andExpect(status().isUnauthorized());
         for (String content : new String[]{" ", "가".repeat(2001)}) {
             mockMvc.perform(authenticated(POST, Map.of("content", content)))
@@ -121,19 +112,10 @@ class CreateCommentIntegrationTest {
     }
 
     private MockHttpServletRequestBuilder authenticated(UUID postUuid, Map<String, Object> body) {
-        return request(postUuid, body).header("X-Account-Id", AUTHOR.toString())
-                .header("X-Internal-Token", token("comment-service"));
+        return request(postUuid, body).header("X-Account-Id", AUTHOR.toString());
     }
 
     private MockHttpServletRequestBuilder request(UUID postUuid, Map<String, Object> body) {
         return post(PATH, postUuid).contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsBytes(body));
-    }
-
-    private String token(String audience) {
-        Instant now = Instant.now();
-        return Jwts.builder().issuer("gateway").audience().add(audience).and()
-                .subject(AUTHOR.toString()).claim("accountId", AUTHOR.toString())
-                .issuedAt(Date.from(now)).expiration(Date.from(now.plusSeconds(60)))
-                .signWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8))).compact();
     }
 }

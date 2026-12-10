@@ -1,17 +1,11 @@
 package com.louiekury.comment;
 
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import jakarta.persistence.EntityManager;
-import java.nio.charset.StandardCharsets;
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.util.Date;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
@@ -32,7 +26,6 @@ class CommentQueryIntegrationTest {
     private final UUID viewerUuid = UUID.randomUUID();
     @Autowired private MockMvc mockMvc;
     @Autowired private EntityManager entityManager;
-    @Value("${INTERNAL_JWT_SECRET}") private String secret;
 
     @BeforeEach
     void insertPost() {
@@ -92,8 +85,7 @@ class CommentQueryIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.content[0].commentUuid").value(older.toString()));
         mockMvc.perform(get(REPLIES, newer)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content[0].commentUuid").value(grandchild.toString()));
-        mockMvc.perform(get(REPLIES, parent).header("X-Account-Id", viewerUuid.toString())
-                        .header("X-Internal-Token", viewerToken()))
+        mockMvc.perform(get(REPLIES, parent).header("X-Account-Id", viewerUuid.toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.content[0].likedByMe").value(true))
                 .andExpect(jsonPath("$.data.content[1].likedByMe").value(false));
     }
@@ -160,12 +152,5 @@ class CommentQueryIntegrationTest {
                 .setParameter("author", viewerUuid.toString()).setParameter("depth", depth).setParameter("likes", likes)
                 .setParameter("created", createdAt).setParameter("deleted", deleted ? createdAt : null).executeUpdate();
         return uuid;
-    }
-
-    private String viewerToken() {
-        return Jwts.builder().issuer("gateway").audience().add("comment-service").and()
-                .subject(viewerUuid.toString()).claim("accountId", viewerUuid.toString())
-                .expiration(Date.from(Instant.now().plusSeconds(60)))
-                .signWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8))).compact();
     }
 }

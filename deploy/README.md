@@ -32,7 +32,7 @@ docker compose --env-file .env -f deploy/service.yml up
 
 배포는 이 저장소의 `deploy/service.yml` 만 사용하고, 네트워크 `louiekury-network` 에 붙습니다. 프로젝트 이름은 `deploy-service` 입니다. 바꾸려면 변수 `COMPOSE_PROJECT_NAME`, `DOCKER_NETWORK` 를 둡니다.
 
-댓글 작성 인증에는 Gateway와 동일한 `INTERNAL_JWT_SECRET`이 필요합니다. 개발·운영 환경의 GitHub Actions secret에 각각 설정합니다.
+외부 요청은 게이트웨이를 통해 받습니다. 게이트웨이는 클라이언트가 보낸 `X-Account-Id`를 제거하고 JWT 검증 후 인증한 계정 UUID를 이 헤더에 넣습니다. 댓글 서비스는 이 UUID로 작성자 권한과 사용자별 좋아요를 확인합니다. 서비스 포트는 호스트에 공개하지 않습니다.
 
 ## 배포 확인
 

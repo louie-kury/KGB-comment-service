@@ -2,17 +2,11 @@ package com.louiekury.comment;
 
 import com.louiekury.comment.application.port.in.command.CreateCommentUseCase;
 import com.louiekury.comment.application.port.in.dto.CreateCommentRequestDto;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import jakarta.persistence.EntityManager;
-import java.nio.charset.StandardCharsets;
-import java.time.Instant;
-import java.util.Date;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
@@ -41,7 +35,6 @@ class DeleteCommentIntegrationTest {
     @Autowired private CreateCommentUseCase createCommentUseCase;
     @Autowired private EntityManager entityManager;
     @Autowired private TransactionTemplate transactionTemplate;
-    @Value("${INTERNAL_JWT_SECRET}") private String secret;
 
     @BeforeEach
     void insertPost() {
@@ -133,11 +126,6 @@ class DeleteCommentIntegrationTest {
     }
 
     private MockHttpServletRequestBuilder deleteAs(UUID commentUuid, UUID accountUuid) {
-        String token = Jwts.builder().issuer("gateway").audience().add("comment-service").and()
-                .subject(accountUuid.toString()).claim("accountId", accountUuid.toString())
-                .expiration(Date.from(Instant.now().plusSeconds(60)))
-                .signWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8))).compact();
-        return delete(COMMENT, commentUuid).header("X-Account-Id", accountUuid.toString())
-                .header("X-Internal-Token", token);
+        return delete(COMMENT, commentUuid).header("X-Account-Id", accountUuid.toString());
     }
 }
