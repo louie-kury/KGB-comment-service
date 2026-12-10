@@ -1,13 +1,9 @@
 package com.louiekury.comment.adapter.in.web.vo;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-
-@Getter
-@AllArgsConstructor
 public class GetCommentResponseVo {
 
     private final UUID commentUuid;
@@ -23,4 +19,74 @@ public class GetCommentResponseVo {
     private final LocalDateTime createdAt;
     private final LocalDateTime updatedAt;
 
+    public GetCommentResponseVo(UUID commentUuid, UUID postUuid, UUID parentCommentUuid, Integer depth,
+                                UUID authorUuid, String content, Boolean deleted, Long likeCount,
+                                Long replyCount, Boolean likedByMe, LocalDateTime createdAt,
+                                LocalDateTime updatedAt) {
+        this.commentUuid = commentUuid;
+        this.postUuid = postUuid;
+        this.parentCommentUuid = parentCommentUuid;
+        this.depth = depth;
+        this.authorUuid = authorUuid;
+        this.content = content;
+        this.deleted = deleted;
+        this.likeCount = likeCount;
+        this.replyCount = replyCount;
+        this.likedByMe = likedByMe;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getDeletedMessage() {
+        return Boolean.TRUE.equals(deleted) ? "삭제된 댓글입니다" : null;
+    }
+
+    public UUID getCommentUuid() {
+        return commentUuid;
+    }
+
+    public UUID getPostUuid() {
+        return postUuid;
+    }
+
+    public UUID getParentCommentUuid() {
+        return parentCommentUuid;
+    }
+
+    public Integer getDepth() {
+        return depth;
+    }
+
+    public UUID getAuthorUuid() {
+        return authorUuid;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public Boolean getDeleted() {
+        return deleted;
+    }
+
+    public Long getLikeCount() {
+        return likeCount;
+    }
+
+    public Long getReplyCount() {
+        return replyCount;
+    }
+
+    public Boolean getLikedByMe() {
+        return likedByMe;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
 }

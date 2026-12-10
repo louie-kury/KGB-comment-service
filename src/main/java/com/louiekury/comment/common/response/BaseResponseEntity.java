@@ -1,9 +1,7 @@
 package com.louiekury.comment.common.response;
 
-import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
-@Getter
 public class BaseResponseEntity<T> {
 
     private final int status;
@@ -30,5 +28,17 @@ public class BaseResponseEntity<T> {
 
     public static BaseResponseEntity<Void> ok() {
         return ok(null);
+    }
+
+    public int getStatus() {
+        return status;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public T getData() {
+        return data;
     }
 }

@@ -1,24 +1,22 @@
 package com.louiekury.comment.adapter.out.mysql.mapper;
 
 import com.louiekury.comment.adapter.out.mysql.entity.CommentEntity;
-import com.louiekury.comment.application.port.in.dto.CreateCommentRequestDto;
+import com.louiekury.comment.domain.model.CommentDomain;
 import org.springframework.stereotype.Component;
 
 @Component
 public class CommentEntityMapper {
 
-    public CommentEntity toCommentEntity(CreateCommentRequestDto request) {
-        Integer depth = request.getDepth();
-        if (depth == null || depth < 0 || depth > Byte.MAX_VALUE) {
-            throw new IllegalArgumentException("댓글 깊이는 0 이상 127 이하여야 합니다.");
-        }
+    public CommentEntity toCommentEntity(CommentDomain commentDomain) {
+        return new CommentEntity(commentDomain.getCommentUuid(), commentDomain.getPostUuid(),
+                commentDomain.getParentCommentUuid(), commentDomain.getAuthorUuid(), commentDomain.getDepth(),
+                commentDomain.getContent(), commentDomain.getCreatedAt());
+    }
 
-        return CommentEntity.builder()
-                .postUuid(request.getPostUuid())
-                .parentCommentUuid(request.getParentCommentUuid())
-                .authorUuid(request.getAuthorUuid())
-                .depth(depth.byteValue())
-                .content(request.getContent())
-                .build();
+    public CommentDomain toCommentDomain(CommentEntity commentEntity) {
+        return new CommentDomain(commentEntity.getUuid(), commentEntity.getPostUuid(),
+                commentEntity.getParentCommentUuid(), commentEntity.getAuthorUuid(),
+                commentEntity.getDepth(), commentEntity.getContent(), commentEntity.getCreatedAt(),
+                commentEntity.getUpdatedAt(), commentEntity.getDeletedAt());
     }
 }

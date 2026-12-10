@@ -32,6 +32,17 @@ docker compose --env-file .env -f deploy/service.yml up
 
 배포는 이 저장소의 `deploy/service.yml` 만 사용하고, 네트워크 `louiekury-network` 에 붙습니다. 프로젝트 이름은 `deploy-service` 입니다. 바꾸려면 변수 `COMPOSE_PROJECT_NAME`, `DOCKER_NETWORK` 를 둡니다.
 
+댓글 작성 인증에는 Gateway와 동일한 `INTERNAL_JWT_SECRET`이 필요합니다. 개발·운영 환경의 GitHub Actions secret에 각각 설정합니다.
+
 ## 배포 확인
+
+댓글 서비스 배포 전에 MySQL에서 [좋아요 수 마이그레이션](mysql/001_comment_like_count.sql)을 실행합니다. 스크립트는 `post_comment.like_count`가 없으면 추가하고, `comment_like`의 기존 기록으로 댓글별 수를 채웁니다. 이미 좋아요 컨슈머를 운영 중이면 집계 중에는 컨슈머를 중지합니다. 같은 DB에 `svc_community.reaction_request` 테이블이 있어야 합니다.
+
+Kafka 브로커에서 아래 명령으로 좋아요 토픽을 준비합니다. 서비스는 `DATA_SERVER_HOST:9092`로 접속합니다. `comment-like-batch` 컨슈머 그룹은 한 번에 최대 100건을 받아 MySQL에 커밋한 뒤 오프셋을 커밋합니다.
+
+```bash
+/opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9094 --create --if-not-exists \
+  --topic community.comment.like.v1 --partitions 3 --replication-factor 1 --config cleanup.policy=delete
+```
 
 Actions 에서 개발 PC 배포 또는 운영 EC2 배포가 성공했는지 확인합니다. 실패 로그에는 비어 있는 키 이름만 나오고 값은 나오지 않습니다.

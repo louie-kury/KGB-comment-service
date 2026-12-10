@@ -1,16 +1,32 @@
 package com.louiekury.comment.adapter.in.web.vo;
 
-import lombok.Getter;
-import lombok.Setter;
-
-import java.util.UUID;
-
-@Getter
-@Setter
 public class GetCommentRequestVo {
 
-    private UUID postUuid;
-    private Long page;
-    private Integer size;
+    private int page;
+    private int size = 20;
+    private String sort;
 
+    public int getPage() {
+        return page;
+    }
+
+    public void setPage(int page) {
+        this.page = page;
+    }
+
+    public int getSize() {
+        return size;
+    }
+
+    public void setSize(int size) {
+        this.size = size;
+    }
+
+    public String getSort() {
+        return sort;
+    }
+
+    public void setSort(String sort) {
+        this.sort = sort;
+    }
 }
