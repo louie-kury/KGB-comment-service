@@ -1,10 +1,18 @@
 package com.louiekury.comment.application.port.out;
 
-import com.louiekury.comment.application.port.in.dto.CreateCommentRequestDto;
-import com.louiekury.comment.application.port.in.dto.CreateCommentResponseDto;
+import com.louiekury.comment.domain.model.CommentDomain;
+import java.util.UUID;
+import java.util.function.Consumer;
 
 public interface CommentRepositoryPort {
 
-    CreateCommentResponseDto createComment(CreateCommentRequestDto createCommentRequestDto);
+    void lockPostForCreation(UUID postUuid);
 
+    CommentDomain getParentForReply(UUID parentCommentUuid);
+
+    void insert(CommentDomain commentDomain);
+
+    void changeOwnedComment(UUID commentUuid, UUID authorUuid, Consumer<CommentDomain> change);
+
+    boolean hasVisibleReplies(UUID commentUuid);
 }

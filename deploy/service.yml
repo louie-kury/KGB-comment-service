@@ -5,6 +5,8 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: "${SPRING_PROFILES_ACTIVE:?}"
       SWAGGER_ENABLED: "${SWAGGER_ENABLED:-true}"
+      INTERNAL_JWT_SECRET: "${INTERNAL_JWT_SECRET:?Set INTERNAL_JWT_SECRET}"
+      KAFKA_BOOTSTRAP_SERVERS: "${DATA_SERVER_HOST:?}:9092"
       MYSQL_PORT: "${MYSQL_PORT:-3306}"
       REDIS_PORT: "${REDIS_PORT:-6379}"
       MYSQL_URL: "jdbc:mysql://${DATA_SERVER_HOST:?}:${MYSQL_PORT:-3306}/svc_community?allowPublicKeyRetrieval=true&useSSL=false"
