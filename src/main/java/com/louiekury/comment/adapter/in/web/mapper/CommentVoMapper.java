@@ -1,6 +1,7 @@
 package com.louiekury.comment.adapter.in.web.mapper;
 
-import com.louiekury.comment.adapter.in.web.vo.CreateCommentRequestVo;
+import com.louiekury.comment.adapter.in.web.vo.CreateReplyRequestVo;
+import com.louiekury.comment.adapter.in.web.vo.WriteCommentRequestVo;
 import com.louiekury.comment.adapter.in.web.vo.CreateCommentResponseVo;
 import com.louiekury.comment.application.port.in.dto.CreateCommentRequestDto;
 import com.louiekury.comment.application.port.in.dto.CreateCommentResponseDto;
@@ -64,9 +65,10 @@ public class CommentVoMapper {
     }
 
     public CreateCommentRequestDto toCreateCommentDto(UUID postUuid, UUID authorUuid,
-                                                     CreateCommentRequestVo createCommentRequestVo) {
-        return new CreateCommentRequestDto(postUuid, createCommentRequestVo.getParentCommentUuid(),
-                authorUuid, createCommentRequestVo.getContent());
+                                                     WriteCommentRequestVo writeCommentRequestVo) {
+        UUID parentCommentUuid = writeCommentRequestVo instanceof CreateReplyRequestVo createReplyRequestVo
+                ? createReplyRequestVo.getParentCommentUuid() : null;
+        return new CreateCommentRequestDto(postUuid, parentCommentUuid, authorUuid, writeCommentRequestVo.getContent());
     }
 
     public CreateCommentResponseVo toCreateCommentResponseVo(CreateCommentResponseDto createCommentResponseDto) {
