@@ -49,6 +49,46 @@ Actions 에서 개발 PC 배포 또는 운영 EC2 배포가 성공했는지 확�
 
 ## 댓글 등록 이벤트
 
-일반 댓글과 대댓글은 저장 시 기존 `svc_community.outbox` 테이블에 이벤트도 함께 기록합니다. 발행기는 커밋된 이벤트를 `community.comment-created.v1`에 보내며 Kafka 키는 `postUuid`입니다. 전송 확인에 실패한 이벤트는 같은 `eventId`와 본문으로 재시도합니다. 소비자는 `eventId`로 중복을 처리할 수 있습니다. 토픽 자동 생성이 꺼진 환경에서는 배포 전에 이 토픽을 준비합니다.
+댓글과 이벤트를 같은 트랜잭션에서 저장합니다. 새 댓글은 `comment.post-comment.v2`로 발행하고 Kafka 키와 `aggregateUuid`에는 생성된 댓글 UUID를 사용합니다. 엔벨로프에는 `eventId`, `eventType=comment.post-comment.created`, `aggregateUuid`, `occurredAt`, `payload`가 있습니다. `occurredAt`은 댓글 등록 이벤트를 생성한 순간의 UTC 시각이며 마이크로초 정밀도로 기록합니다. 발행기는 커밋된 행만 읽으며 재발행에도 최초 생성 시각을 포함한 저장 본문을 그대로 사용합니다.
 
-두 종류 모두 `eventType=COMMENT_CREATED`, `schemaVersion=1`, `eventId`, `occurredAt`(UTC), `postUuid`, `commentUuid`, `commentAuthorUuid`를 보냅니다. 일반 댓글은 `postAuthorUuid`와 `parentCommentUuid: null`을, 대댓글은 직계 부모의 `parentCommentUuid`와 `parentCommentAuthorUuid`를 보냅니다.
+payload에는 `postUuid`, `commentUuid`, `commentAuthorUuid`, `parentCommentUuid`가 있습니다. 일반 댓글은 부모 UUID가 null이고 `postAuthorUuid`를 포함합니다. 답글은 직계 부모의 UUID와 `parentCommentAuthorUuid`를 포함합니다.
+
+v2 토픽과 소비자 DLT, 권한을 준비하고 알림 소비자의 v2 파티션 할당을 확인한 뒤 댓글 서비스를 배포합니다. 기존 미발행 `COMMENT_CREATED` 행은 기존 게시글 키와 본문으로 v1에 발행합니다. 구버전 생산자가 모두 종료되고 v1 미발행 행과 소비 지연이 모두 0이 되면 v1 구독을 종료합니다.
+
+### 격리 MySQL 8.4 및 Embedded Kafka 발행 예시
+
+Kafka 키 `ece27551-e513-4501-b4f3-c2862c3215de`
+
+```json
+{
+  "eventId": "061d18ee-eb57-455f-8b4b-1b787e77968b",
+  "payload": {
+    "postUuid": "1c98dd78-2e25-404f-a512-c7870c8cb056",
+    "commentUuid": "ece27551-e513-4501-b4f3-c2862c3215de",
+    "postAuthorUuid": "d0873893-d913-40da-8b3c-79b75178d1cf",
+    "commentAuthorUuid": "b72dbf29-e2d6-4b5e-8506-39425bc9f473",
+    "parentCommentUuid": null
+  },
+  "eventType": "comment.post-comment.created",
+  "occurredAt": "2026-12-11T09:22:09.966065Z",
+  "aggregateUuid": "ece27551-e513-4501-b4f3-c2862c3215de"
+}
+```
+
+Kafka 키 `ddcb61f9-8cd6-45e2-b58b-11b2a4fbd884`
+
+```json
+{
+  "eventId": "d2c9bd22-ec09-4781-b15d-eea96835443b",
+  "payload": {
+    "postUuid": "1c98dd78-2e25-404f-a512-c7870c8cb056",
+    "commentUuid": "ddcb61f9-8cd6-45e2-b58b-11b2a4fbd884",
+    "commentAuthorUuid": "1df85ded-7717-45ee-8986-d126aef9308c",
+    "parentCommentUuid": "ece27551-e513-4501-b4f3-c2862c3215de",
+    "parentCommentAuthorUuid": "b72dbf29-e2d6-4b5e-8506-39425bc9f473"
+  },
+  "eventType": "comment.post-comment.created",
+  "occurredAt": "2026-12-11T09:22:10.082339Z",
+  "aggregateUuid": "ddcb61f9-8cd6-45e2-b58b-11b2a4fbd884"
+}
+```

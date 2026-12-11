@@ -3,6 +3,7 @@ package com.louiekury.comment.adapter.out.kafka;
 import com.louiekury.comment.adapter.out.mysql.entity.CommentCreatedOutboxEntity;
 import com.louiekury.comment.adapter.out.mysql.repository.CommentCreatedOutboxRepository;
 import com.louiekury.comment.application.port.out.CommentCreatedEvent;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -22,14 +23,18 @@ public class CommentCreatedOutboxPublisher {
     private final CommentCreatedOutboxRepository commentCreatedOutboxRepository;
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final TransactionTemplate transactionTemplate;
+    private static final String LEGACY_TYPE = "COMMENT_CREATED";
+    private final String legacyTopic;
     private final String topic;
 
     public CommentCreatedOutboxPublisher(CommentCreatedOutboxRepository commentCreatedOutboxRepository,
                                          KafkaTemplate<String, String> kafkaTemplate,
                                          PlatformTransactionManager platformTransactionManager,
-                                         @Value("${comment.created-topic}") String topic) {
+                                         @Value("${comment.created-topic}") String legacyTopic,
+                                         @Value("${comment.created-v2-topic}") String topic) {
         this.commentCreatedOutboxRepository = commentCreatedOutboxRepository;
         this.kafkaTemplate = kafkaTemplate;
+        this.legacyTopic = legacyTopic;
         this.topic = topic;
         this.transactionTemplate = new TransactionTemplate(platformTransactionManager);
         this.transactionTemplate.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
@@ -46,13 +51,15 @@ public class CommentCreatedOutboxPublisher {
 
     private boolean publishNext() {
         Optional<CommentCreatedOutboxEntity> commentCreatedOutboxEntityOptional =
-                commentCreatedOutboxRepository.findFirstByEventTypeAndPublishedAtIsNullOrderByIdAsc(CommentCreatedEvent.TYPE);
+                commentCreatedOutboxRepository.findFirstByEventTypeInAndPublishedAtIsNullOrderByIdAsc(
+                        List.of(LEGACY_TYPE, CommentCreatedEvent.TYPE));
         if (commentCreatedOutboxEntityOptional.isEmpty()) {
             return false;
         }
         CommentCreatedOutboxEntity commentCreatedOutboxEntity = commentCreatedOutboxEntityOptional.get();
         try {
-            kafkaTemplate.send(topic, commentCreatedOutboxEntity.getPostUuid().toString(),
+            String destination = LEGACY_TYPE.equals(commentCreatedOutboxEntity.getEventType()) ? legacyTopic : topic;
+            kafkaTemplate.send(destination, commentCreatedOutboxEntity.getAggregateUuid().toString(),
                     commentCreatedOutboxEntity.getPayload()).get(5, TimeUnit.SECONDS);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
