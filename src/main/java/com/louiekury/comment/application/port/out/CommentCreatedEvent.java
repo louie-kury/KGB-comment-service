@@ -9,40 +9,51 @@ import java.util.UUID;
 
 public class CommentCreatedEvent {
 
-    public static final String TYPE = "COMMENT_CREATED";
+    public static final String TYPE = "comment.post-comment.created";
 
     private final UUID eventId = UUID.randomUUID();
     private final Instant occurredAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
-    private final UUID postUuid;
-    private final UUID commentUuid;
-    private final UUID commentAuthorUuid;
-    private final UUID parentCommentUuid;
-    private final UUID recipientUuid;
+    private final CommentCreatedPayload commentCreatedPayload;
 
     public CommentCreatedEvent(CommentDomain commentDomain, UUID recipientUuid) {
-        this.postUuid = commentDomain.getPostUuid();
-        this.commentUuid = commentDomain.getCommentUuid();
-        this.commentAuthorUuid = commentDomain.getAuthorUuid();
-        this.parentCommentUuid = commentDomain.getParentCommentUuid();
-        this.recipientUuid = recipientUuid;
+        this.commentCreatedPayload = new CommentCreatedPayload(commentDomain, recipientUuid);
     }
 
     public String getEventType() { return TYPE; }
-    public int getSchemaVersion() { return 1; }
     public UUID getEventId() { return eventId; }
-    public UUID getPostUuid() { return postUuid; }
-    public UUID getCommentUuid() { return commentUuid; }
-    public UUID getCommentAuthorUuid() { return commentAuthorUuid; }
+    public UUID getAggregateUuid() { return commentCreatedPayload.getCommentUuid(); }
+    public CommentCreatedPayload getPayload() { return commentCreatedPayload; }
 
-    @JsonFormat(shape = JsonFormat.Shape.STRING)
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS'Z'", timezone = "UTC")
     public Instant getOccurredAt() { return occurredAt; }
 
-    @JsonInclude(JsonInclude.Include.ALWAYS)
-    public UUID getParentCommentUuid() { return parentCommentUuid; }
+    public static class CommentCreatedPayload {
 
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    public UUID getPostAuthorUuid() { return parentCommentUuid == null ? recipientUuid : null; }
+        private final UUID postUuid;
+        private final UUID commentUuid;
+        private final UUID commentAuthorUuid;
+        private final UUID parentCommentUuid;
+        private final UUID recipientUuid;
 
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    public UUID getParentCommentAuthorUuid() { return parentCommentUuid == null ? null : recipientUuid; }
+        private CommentCreatedPayload(CommentDomain commentDomain, UUID recipientUuid) {
+            this.postUuid = commentDomain.getPostUuid();
+            this.commentUuid = commentDomain.getCommentUuid();
+            this.commentAuthorUuid = commentDomain.getAuthorUuid();
+            this.parentCommentUuid = commentDomain.getParentCommentUuid();
+            this.recipientUuid = recipientUuid;
+        }
+
+        public UUID getPostUuid() { return postUuid; }
+        public UUID getCommentUuid() { return commentUuid; }
+        public UUID getCommentAuthorUuid() { return commentAuthorUuid; }
+
+        @JsonInclude(JsonInclude.Include.ALWAYS)
+        public UUID getParentCommentUuid() { return parentCommentUuid; }
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        public UUID getPostAuthorUuid() { return parentCommentUuid == null ? recipientUuid : null; }
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        public UUID getParentCommentAuthorUuid() { return parentCommentUuid == null ? null : recipientUuid; }
+    }
 }

@@ -28,7 +28,7 @@ public class CommentCreatedOutboxEntity {
     private String eventType;
 
     @Column(name = "aggregate_uuid", length = 36, nullable = false, updatable = false)
-    private UUID postUuid;
+    private UUID aggregateUuid;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "payload", nullable = false, updatable = false)
@@ -46,12 +46,13 @@ public class CommentCreatedOutboxEntity {
     public CommentCreatedOutboxEntity(CommentCreatedEvent commentCreatedEvent, String payload) {
         this.eventId = commentCreatedEvent.getEventId();
         this.eventType = commentCreatedEvent.getEventType();
-        this.postUuid = commentCreatedEvent.getPostUuid();
+        this.aggregateUuid = commentCreatedEvent.getAggregateUuid();
         this.payload = payload;
         this.occurredAt = LocalDateTime.ofInstant(commentCreatedEvent.getOccurredAt(), ZoneOffset.UTC);
     }
 
-    public UUID getPostUuid() { return postUuid; }
+    public UUID getAggregateUuid() { return aggregateUuid; }
+    public String getEventType() { return eventType; }
     public String getPayload() { return payload; }
 
     public void markPublished() {
