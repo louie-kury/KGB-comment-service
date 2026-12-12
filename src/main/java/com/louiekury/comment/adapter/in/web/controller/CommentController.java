@@ -103,6 +103,14 @@ public class CommentController {
         deleteCommentUseCase.deleteComment(commentUuid, authorUuid);
     }
 
+    @GetMapping("/comments/{commentUuid}")
+    public BaseResponseEntity<GetCommentResponseVo> getComment(
+            @PathVariable("commentUuid") UUID commentUuid, WebRequest webRequest) {
+        UUID viewerUuid = gatewayCommentAuthor.optionalAuthorUuid(webRequest);
+        GetCommentResponseDto getCommentResponseDto = getCommentsUseCase.getComment(commentUuid, viewerUuid);
+        return BaseResponseEntity.ok(commentVoMapper.toGetCommentResponseVo(getCommentResponseDto));
+    }
+
     @GetMapping("/posts/{postUuid}/comments")
     public BaseResponseEntity<CommentPageResponseVo> getTopLevelComments(
             @PathVariable("postUuid") UUID postUuid, WebRequest webRequest,
