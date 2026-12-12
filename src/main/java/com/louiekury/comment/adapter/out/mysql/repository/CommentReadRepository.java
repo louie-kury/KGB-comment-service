@@ -58,6 +58,9 @@ public interface CommentReadRepository extends Repository<CommentEntity, Long> {
     @Query("select exists (select child.id " + VISIBLE_CHILDREN + ") from CommentEntity c where c.uuid = :commentUuid")
     boolean hasVisibleReplies(@Param("commentUuid") UUID commentUuid);
 
-    @Query(FIELDS + " from CommentEntity c where c.uuid = :commentUuid")
-    CommentDetails findDetail(@Param("commentUuid") UUID commentUuid, @Param("viewerUuid") UUID viewerUuid);
+    @Query(FIELDS + """
+            from CommentEntity c join PostEntity p on p.uuid = c.postUuid
+            where c.uuid = :commentUuid and c.deletedAt is null and p.deletedAt is null
+            """)
+    Optional<CommentDetails> findDetail(@Param("commentUuid") UUID commentUuid, @Param("viewerUuid") UUID viewerUuid);
 }
