@@ -49,6 +49,11 @@ public class CommentQueryService implements GetCommentsUseCase {
                 pageRequest(getCommentRequestDto, LATEST)).map(GetCommentResponseDto::new);
     }
 
+    @Override
+    public GetCommentResponseDto getComment(UUID commentUuid, UUID viewerUuid) {
+        return new GetCommentResponseDto(commentQueryPort.findDetail(commentUuid, viewerUuid));
+    }
+
     private PageRequest pageRequest(GetCommentRequestDto getCommentRequestDto, Sort sort) {
         int page = getCommentRequestDto.getPage();
         int size = getCommentRequestDto.getSize();

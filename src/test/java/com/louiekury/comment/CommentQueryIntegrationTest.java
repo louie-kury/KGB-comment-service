@@ -21,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CommentQueryIntegrationTest {
 
     private static final String COMMENTS = "/api/posts/{uuid}/comments";
+    private static final String DETAIL = "/api/comments/{uuid}";
     private static final String REPLIES = "/api/comments/{uuid}/replies";
     private final UUID postUuid = UUID.randomUUID();
     private final UUID viewerUuid = UUID.randomUUID();
@@ -30,6 +31,45 @@ class CommentQueryIntegrationTest {
     @BeforeEach
     void insertPost() {
         insertPost(postUuid);
+    }
+
+    @Test
+    void readsRootAndReplyByUuidWithTheirOwnAuthorAndDeletionStatus() throws Exception {
+        UUID rootUuid = insertComment(postUuid, null, 1, 0, 0, false);
+        UUID replyUuid = insertComment(postUuid, rootUuid, 2, 1, 0, false);
+        UUID replyAuthorUuid = UUID.randomUUID();
+        entityManager.createNativeQuery("update post_comment set author_uuid = :author where uuid = :uuid")
+                .setParameter("author", replyAuthorUuid.toString()).setParameter("uuid", replyUuid.toString())
+                .executeUpdate();
+
+        mockMvc.perform(get(DETAIL, rootUuid)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.commentUuid").value(rootUuid.toString()))
+                .andExpect(jsonPath("$.data.postUuid").value(postUuid.toString()))
+                .andExpect(jsonPath("$.data.authorUuid").value(viewerUuid.toString()))
+                .andExpect(jsonPath("$.data.parentCommentUuid").hasJsonPath())
+                .andExpect(jsonPath("$.data.parentCommentUuid").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.data.deleted").value(false));
+        mockMvc.perform(get(DETAIL, replyUuid).header("X-Account-Id", viewerUuid.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.commentUuid").value(replyUuid.toString()))
+                .andExpect(jsonPath("$.data.postUuid").value(postUuid.toString()))
+                .andExpect(jsonPath("$.data.authorUuid").value(replyAuthorUuid.toString()))
+                .andExpect(jsonPath("$.data.parentCommentUuid").value(rootUuid.toString()))
+                .andExpect(jsonPath("$.data.deleted").value(false));
+    }
+
+    @Test
+    void detailHidesDeletedCommentsAndCommentsOnDeletedPosts() throws Exception {
+        UUID deletedRootUuid = insertComment(postUuid, null, 1, 0, 0, true);
+        UUID replyUuid = insertComment(postUuid, deletedRootUuid, 2, 1, 0, false);
+        UUID deletedReplyUuid = insertComment(postUuid, deletedRootUuid, 2, 2, 0, true);
+        mockMvc.perform(get(DETAIL, UUID.randomUUID())).andExpect(status().isNotFound());
+        mockMvc.perform(get(DETAIL, deletedRootUuid)).andExpect(status().isNotFound());
+        mockMvc.perform(get(DETAIL, deletedReplyUuid)).andExpect(status().isNotFound());
+        mockMvc.perform(get(DETAIL, replyUuid)).andExpect(status().isOk());
+        entityManager.createNativeQuery("update post set deleted_at = current_timestamp where uuid = :uuid")
+                .setParameter("uuid", postUuid.toString()).executeUpdate();
+        mockMvc.perform(get(DETAIL, replyUuid)).andExpect(status().isNotFound());
     }
 
     @Test

@@ -7,6 +7,8 @@ import org.springframework.data.domain.Page;
 
 public interface GetCommentsUseCase {
 
+    GetCommentResponseDto getComment(UUID commentUuid, UUID viewerUuid);
+
     Page<GetCommentResponseDto> getTopLevelComments(UUID postUuid, GetCommentRequestDto getCommentRequestDto);
 
     Page<GetCommentResponseDto> getReplies(UUID parentCommentUuid, GetCommentRequestDto getCommentRequestDto);

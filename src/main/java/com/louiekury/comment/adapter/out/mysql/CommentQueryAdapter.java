@@ -38,7 +38,8 @@ public class CommentQueryAdapter implements CommentQueryPort {
 
     @Override
     public CommentDetails findDetail(UUID commentUuid, UUID viewerUuid) {
-        return commentReadRepository.findDetail(commentUuid, viewerUuid);
+        return commentReadRepository.findDetail(commentUuid, viewerUuid)
+                .orElseThrow(() -> new CommentException(Reason.NOT_FOUND, "댓글을 찾을 수 없습니다."));
     }
 
     private Page<CommentDetails> findPage(UUID postUuid, UUID parentCommentUuid, UUID viewerUuid, Pageable pageable) {
