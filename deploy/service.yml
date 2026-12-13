@@ -4,6 +4,7 @@ services:
     container_name: comment-service
     environment:
       SPRING_PROFILES_ACTIVE: "${SPRING_PROFILES_ACTIVE:?}"
+      COMMENT_LIKECONFIRMEDCRON: "${COMMENT_LIKE_CONFIRMED_CRON:--}"
       SWAGGER_ENABLED: "${SWAGGER_ENABLED:-true}"
       KAFKA_BOOTSTRAP_SERVERS: "${DATA_SERVER_HOST:?}:9092"
       MYSQL_PORT: "${MYSQL_PORT:-3306}"

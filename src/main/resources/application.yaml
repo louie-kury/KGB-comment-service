@@ -37,6 +37,7 @@ server:
 comment:
   created-topic: community.comment-created.v1
   created-v2-topic: comment.post-comment.v2
+  like-confirmed-topic: comment.comment-like.v1
   like-topic: community.comment.like.v1
 
 management:

@@ -26,6 +26,7 @@ jobs:
           DOCKER_NETWORK: ${{ vars.DOCKER_NETWORK || 'pawintalk-network' }}
           AUTH_KEYS_DIR: ${{ vars.AUTH_KEYS_DIR || 'C:/ProgramData/KJH/Auth/keys' }}
           SPRING_PROFILES_ACTIVE: ${{ vars.SPRING_PROFILES_ACTIVE || secrets.SPRING_PROFILES_ACTIVE }}
+          COMMENT_LIKE_CONFIRMED_CRON: ${{ vars.COMMENT_LIKE_CONFIRMED_CRON || '-' }}
           SWAGGER_ENABLED: ${{ vars.SWAGGER_ENABLED || secrets.SWAGGER_ENABLED }}
           MYSQL_PORT: ${{ vars.MYSQL_PORT || secrets.MYSQL_PORT }}
           REDIS_PORT: ${{ vars.REDIS_PORT || secrets.REDIS_PORT }}

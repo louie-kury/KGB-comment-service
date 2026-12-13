@@ -1,9 +1,9 @@
 package com.louiekury.comment.adapter.out.mysql;
 
-import com.louiekury.comment.adapter.out.mysql.entity.CommentCreatedOutboxEntity;
+import com.louiekury.comment.adapter.out.mysql.entity.CommentOutboxEntity;
 import com.louiekury.comment.adapter.out.mysql.entity.CommentEntity;
 import com.louiekury.comment.adapter.out.mysql.mapper.CommentEntityMapper;
-import com.louiekury.comment.adapter.out.mysql.repository.CommentCreatedOutboxRepository;
+import com.louiekury.comment.adapter.out.mysql.repository.CommentOutboxRepository;
 import com.louiekury.comment.adapter.out.mysql.repository.CommentReadRepository;
 import com.louiekury.comment.adapter.out.mysql.repository.CommentRepository;
 import com.louiekury.comment.adapter.out.mysql.repository.PostRepository;
@@ -24,18 +24,18 @@ public class CommentRepositoryAdapter implements CommentRepositoryPort {
     private final CommentReadRepository commentReadRepository;
     private final PostRepository postRepository;
     private final CommentEntityMapper commentEntityMapper;
-    private final CommentCreatedOutboxRepository commentCreatedOutboxRepository;
+    private final CommentOutboxRepository commentOutboxRepository;
     private final ObjectMapper objectMapper;
 
     public CommentRepositoryAdapter(CommentRepository commentRepository,
                                     CommentReadRepository commentReadRepository, PostRepository postRepository,
                                     CommentEntityMapper commentEntityMapper,
-                                    CommentCreatedOutboxRepository commentCreatedOutboxRepository, ObjectMapper objectMapper) {
+                                    CommentOutboxRepository commentOutboxRepository, ObjectMapper objectMapper) {
         this.commentRepository = commentRepository;
         this.commentReadRepository = commentReadRepository;
         this.postRepository = postRepository;
         this.commentEntityMapper = commentEntityMapper;
-        this.commentCreatedOutboxRepository = commentCreatedOutboxRepository;
+        this.commentOutboxRepository = commentOutboxRepository;
         this.objectMapper = objectMapper;
     }
 
@@ -55,7 +55,7 @@ public class CommentRepositoryAdapter implements CommentRepositoryPort {
     @Override
     public void insertWithCreatedEvent(CommentDomain commentDomain, CommentCreatedEvent commentCreatedEvent) {
         commentRepository.save(commentEntityMapper.toCommentEntity(commentDomain));
-        commentCreatedOutboxRepository.save(new CommentCreatedOutboxEntity(commentCreatedEvent,
+        commentOutboxRepository.save(new CommentOutboxEntity(commentCreatedEvent,
                 objectMapper.writeValueAsString(commentCreatedEvent)));
     }
 

@@ -78,7 +78,7 @@ class CommentCreatedKafkaIntegrationTest {
             createCommentUseCase.createComment(new CreateCommentRequestDto(postUuid, null, rootAuthorUuid, "롤백"));
             status.setRollbackOnly();
         });
-        assertThat(entityManager.createQuery("select count(e) from CommentCreatedOutboxEntity e where e.eventType = 'comment.post-comment.created'", Long.class)
+        assertThat(entityManager.createQuery("select count(e) from CommentOutboxEntity e where e.eventType = 'comment.post-comment.created'", Long.class)
                 .getSingleResult()).isZero();
 
         AtomicReference<String> failedPayload = new AtomicReference<>();
@@ -124,7 +124,7 @@ class CommentCreatedKafkaIntegrationTest {
                     Instant occurredAt = Instant.parse(event.get("occurredAt").asString());
                     assertThat(occurredAt).isBetween(beforeCreation, afterCreation);
                     LocalDateTime storedOccurredAt = entityManager.createQuery("""
-                            select e.occurredAt from CommentCreatedOutboxEntity e where e.eventId = :eventId
+                            select e.occurredAt from CommentOutboxEntity e where e.eventId = :eventId
                             """, LocalDateTime.class)
                             .setParameter("eventId", UUID.fromString(event.get("eventId").asString()))
                             .getSingleResult();
@@ -143,7 +143,7 @@ class CommentCreatedKafkaIntegrationTest {
         }
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
                 assertThat(entityManager.createQuery("""
-                        select count(e) from CommentCreatedOutboxEntity e where e.publishedAt is not null and e.eventType = 'comment.post-comment.created'
+                        select count(e) from CommentOutboxEntity e where e.publishedAt is not null and e.eventType = 'comment.post-comment.created'
                         """, Long.class).getSingleResult()).isEqualTo(3));
     }
 

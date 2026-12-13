@@ -2,6 +2,7 @@ package com.louiekury.comment.adapter.out.mysql;
 
 import com.louiekury.comment.adapter.out.mysql.entity.CommentEntity;
 import com.louiekury.comment.adapter.out.mysql.entity.CommentLikeEntity;
+import com.louiekury.comment.adapter.out.mysql.entity.CommentOutboxEntity;
 import com.louiekury.comment.adapter.out.mysql.entity.ReactionRequestEntity;
 import com.louiekury.comment.adapter.out.mysql.entity.ReactionRequestId;
 import com.louiekury.comment.adapter.out.mysql.repository.CommentReadRepository;
@@ -21,6 +22,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 @Repository
 public class CommentLikeRepositoryAdapter implements CommentLikeRepositoryPort {
@@ -28,10 +30,12 @@ public class CommentLikeRepositoryAdapter implements CommentLikeRepositoryPort {
     private final CommentReadRepository commentReadRepository;
     private final PostRepository postRepository;
     private final CommentRepository commentRepository;
+    private final ObjectMapper objectMapper;
     private final EntityManager entityManager;
 
     public CommentLikeRepositoryAdapter(CommentReadRepository commentReadRepository, PostRepository postRepository,
-                                        CommentRepository commentRepository, EntityManager entityManager) {
+                                        CommentRepository commentRepository, EntityManager entityManager, ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
         this.commentReadRepository = commentReadRepository;
         this.postRepository = postRepository;
         this.commentRepository = commentRepository;
@@ -98,6 +102,7 @@ public class CommentLikeRepositoryAdapter implements CommentLikeRepositoryPort {
             CommentLikeEntity commentLikeEntity = likesByActor.get(entry.getKey());
             if (entry.getValue() && commentLikeEntity == null) {
                 entityManager.persist(new CommentLikeEntity(commentUuid, entry.getKey()));
+                entityManager.persist(new CommentOutboxEntity(commentEntity, entry.getKey(), objectMapper));
                 delta++;
             } else if (!entry.getValue() && commentLikeEntity != null) {
                 entityManager.remove(commentLikeEntity);

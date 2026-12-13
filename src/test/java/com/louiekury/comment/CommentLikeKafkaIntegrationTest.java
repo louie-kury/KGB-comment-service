@@ -1,5 +1,6 @@
 package com.louiekury.comment;
 
+import com.louiekury.comment.adapter.out.kafka.CommentOutboxPublisher;
 import com.louiekury.comment.application.port.in.command.ApplyCommentLikeBatchUseCase;
 import com.louiekury.comment.application.port.in.command.CreateCommentUseCase;
 import com.louiekury.comment.application.port.in.command.DeleteCommentUseCase;
@@ -8,9 +9,15 @@ import com.louiekury.comment.application.port.in.dto.CreateCommentRequestDto;
 import jakarta.persistence.EntityManager;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.consumer.ConsumerRecords;
+import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.errors.TimeoutException;
+import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,18 +25,23 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.test.EmbeddedKafkaBroker;
 import org.springframework.kafka.test.context.EmbeddedKafka;
+import org.springframework.kafka.test.utils.KafkaTestUtils;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -39,10 +51,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@EmbeddedKafka(partitions = 1, topics = CommentLikeKafkaIntegrationTest.TOPIC)
+@EmbeddedKafka(partitions = 1, topics = {CommentLikeKafkaIntegrationTest.TOPIC, CommentLikeKafkaIntegrationTest.CONFIRMED})
 @DirtiesContext
 class CommentLikeKafkaIntegrationTest {
 
+    static final String CONFIRMED = "comment.comment-like.v1";
+    @Autowired private CommentOutboxPublisher commentOutboxPublisher;
+    @Autowired private EmbeddedKafkaBroker embeddedKafkaBroker;
+    @Autowired private ObjectMapper objectMapper;
     static final String TOPIC = "community.comment.like.v1";
     private static final String PATH = "/api/comments/{commentUuid}/like";
     private final UUID postUuid = UUID.randomUUID();
@@ -101,6 +117,39 @@ class CommentLikeKafkaIntegrationTest {
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertCounts(replyUuid, 0));
         assertCounts(rootUuid, 1);
         assertCounts(deletedUuid, 0);
+        assertThat(likeEvents(rootUuid)).hasSize(2);
+        assertThat(likeEvents(deletedUuid)).isEmpty();
+        List<String> payloadList = likeEvents(replyUuid);
+        assertThat(payloadList).hasSize(1);
+        String payload = payloadList.get(0);
+        JsonNode jsonNode = objectMapper.readTree(payload);
+        assertThat(jsonNode.path("aggregateUuid").asString()).isEqualTo(replyUuid.toString());
+        assertThat(jsonNode.at("/payload/actorUuid").asString()).isEqualTo(actorUuid.toString());
+        assertThat(jsonNode.at("/payload/authorUuid").asString()).isEqualTo(authorUuid.toString());
+        assertThat(jsonNode.at("/payload/postUuid").asString()).isEqualTo(postUuid.toString());
+        assertThat(UUID.fromString(jsonNode.path("eventId").asString())).isNotNull();
+        doReturn(CompletableFuture.failedFuture(new TimeoutException("no acknowledgement")))
+                .doCallRealMethod().when(kafkaTemplate).send(eq(CONFIRMED), any(), any());
+        assertThatThrownBy(commentOutboxPublisher::publishLikes).isInstanceOf(IllegalStateException.class);
+        assertThat(entityManager.createQuery("""
+                select count(e) from CommentOutboxEntity e
+                where e.eventType = 'comment.comment-like.confirmed' and e.publishedAt is not null
+                """, Long.class).getSingleResult()).isZero();
+        commentOutboxPublisher.publishLikes();
+        commentOutboxPublisher.publishLikes();
+        int total = entityManager.createQuery("select count(e) from CommentOutboxEntity e where e.eventType = 'comment.comment-like.confirmed' and e.publishedAt is not null", Long.class)
+                .getSingleResult().intValue();
+        Map<String, Object> consumerProperties = KafkaTestUtils.consumerProps(embeddedKafkaBroker, "confirmed-test", false);
+        try (KafkaConsumer<String, String> kafkaConsumer = new KafkaConsumer<>(consumerProperties,
+                new StringDeserializer(), new StringDeserializer())) {
+            TopicPartition topicPartition = new TopicPartition(CONFIRMED, 0);
+            kafkaConsumer.assign(List.of(topicPartition));
+            kafkaConsumer.seek(topicPartition, 0L);
+            ConsumerRecords<String, String> consumerRecords = KafkaTestUtils.getRecords(kafkaConsumer, Duration.ofSeconds(30), total);
+            assertThat(consumerRecords.count()).isEqualTo(total);
+            assertThat(consumerRecords).anyMatch((ConsumerRecord<String, String> consumerRecord) ->
+                    replyUuid.toString().equals(consumerRecord.key()) && payload.equals(consumerRecord.value()));
+        }
         assertThat(receipts(rootUuid, actorUuid)).isEqualTo(4);
         assertThat(receipts(deletedUuid, actorUuid)).isZero();
         mockMvc.perform(login(get("/api/posts/{uuid}/comments", postUuid).param("sort", "popular"), actorUuid))
@@ -156,12 +205,21 @@ class CommentLikeKafkaIntegrationTest {
             transactionStatus.setRollbackOnly();
         });
         assertCounts(rootUuid, 0);
+        assertThat(likeEvents(rootUuid)).isEmpty();
         assertThat(receipts(rootUuid, actorUuid)).isZero();
         applyCommentLikeBatchUseCase.apply(commentLikeCommandList);
         applyCommentLikeBatchUseCase.apply(commentLikeCommandList);
         assertCounts(rootUuid, 1);
         assertThat(receipts(rootUuid, actorUuid)).isEqualTo(2);
         assertThat(receipts(rootUuid, authorUuid)).isOne();
+        assertThat(likeEvents(rootUuid)).hasSize(1);
+    }
+
+    private List<String> likeEvents(UUID commentUuid) {
+        return entityManager.createQuery("""
+                select e.payload from CommentOutboxEntity e
+                where e.eventType = 'comment.comment-like.confirmed' and e.aggregateUuid = :uuid
+                """, String.class).setParameter("uuid", commentUuid).getResultList();
     }
 
     private UUID create(UUID parentCommentUuid) {
