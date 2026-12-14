@@ -1,16 +1,23 @@
 package com.louiekury.comment;
 
+import com.louiekury.comment.application.port.out.CommentAuthorProfile;
+import com.louiekury.comment.application.port.out.CommentAuthorProfilePort;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -27,10 +34,41 @@ class CommentQueryIntegrationTest {
     private final UUID viewerUuid = UUID.randomUUID();
     @Autowired private MockMvc mockMvc;
     @Autowired private EntityManager entityManager;
+    @MockitoBean private CommentAuthorProfilePort profiles;
 
     @BeforeEach
     void insertPost() {
         insertPost(postUuid);
+    }
+
+    @Test
+    void readsProfilesOncePerPageAndFallsBackToCommunityNicknameOnlyWhenThereIsNoSnapshot() throws Exception {
+        UUID root = insertComment(postUuid, null, 1, 0, 0, false);
+        insertComment(postUuid, null, 1, 1, 0, false);
+        insertComment(postUuid, root, 2, 0, 0, false);
+        entityManager.createNativeQuery("insert into member_nickname (member_uuid, nickname) values (:id, '두부')")
+                .setParameter("id", viewerUuid.toString()).executeUpdate();
+        UUID photo = UUID.randomUUID();
+        when(profiles.findAll(List.of(viewerUuid))).thenReturn(
+                Map.of(viewerUuid, new CommentAuthorProfile("쿠리", photo)));
+
+        mockMvc.perform(get(COMMENTS, postUuid)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(2))
+                .andExpect(jsonPath("$.data.content[0].author.memberUuid").value(viewerUuid.toString()))
+                .andExpect(jsonPath("$.data.content[0].author.nickname").value("쿠리"))
+                .andExpect(jsonPath("$.data.content[1].author.profileMedia.mediaId").value(photo.toString()));
+        verify(profiles).findAll(List.of(viewerUuid));
+        mockMvc.perform(get(REPLIES, root)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[0].author.nickname").value("쿠리"))
+                .andExpect(jsonPath("$.data.content[0].author.profileMedia.mediaId").value(photo.toString()));
+
+        when(profiles.findAll(List.of(viewerUuid))).thenReturn(Map.of());
+        mockMvc.perform(get(DETAIL, root)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.author.nickname").value("두부"))
+                .andExpect(jsonPath("$.data.author.profileMedia").value(org.hamcrest.Matchers.nullValue()));
+        when(profiles.findAll(List.of(viewerUuid))).thenReturn(Map.of(viewerUuid, CommentAuthorProfile.HIDDEN));
+        mockMvc.perform(get(DETAIL, root)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.author").value(org.hamcrest.Matchers.nullValue()));
     }
 
     @Test
@@ -132,6 +170,8 @@ class CommentQueryIntegrationTest {
 
     @Test
     void preservesDeletedAncestorsOnlyWhileThereAreVisibleDescendants() throws Exception {
+        entityManager.createNativeQuery("insert into member_nickname (member_uuid, nickname) values (:id, '비공개')")
+                .setParameter("id", viewerUuid.toString()).executeUpdate();
         UUID root = insertComment(postUuid, null, 1, 0, 0, true);
         UUID child = insertComment(postUuid, root, 2, 0, 0, true);
         UUID grandchild = insertComment(postUuid, child, 3, 0, 0, true);
@@ -142,6 +182,7 @@ class CommentQueryIntegrationTest {
                 .andExpect(jsonPath("$.data.totalElements").value(1))
                 .andExpect(jsonPath("$.data.content[0].deleted").value(true))
                 .andExpect(jsonPath("$.data.content[0].authorUuid").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.data.content[0].author").value(org.hamcrest.Matchers.nullValue()))
                 .andExpect(jsonPath("$.data.content[0].content").value(org.hamcrest.Matchers.nullValue()))
                 .andExpect(jsonPath("$.data.content[0].replyCount").value(1));
         mockMvc.perform(get(REPLIES, root)).andExpect(status().isOk())

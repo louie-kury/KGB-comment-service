@@ -1,5 +1,6 @@
 package com.louiekury.comment.adapter.in.web.mapper;
 
+import com.louiekury.comment.adapter.in.web.vo.CommentAuthorVo;
 import com.louiekury.comment.adapter.in.web.vo.CreateReplyRequestVo;
 import com.louiekury.comment.adapter.in.web.vo.WriteCommentRequestVo;
 import com.louiekury.comment.adapter.in.web.vo.CreateCommentResponseVo;
@@ -57,9 +58,12 @@ public class CommentVoMapper {
     }
 
     public GetCommentResponseVo toGetCommentResponseVo(GetCommentResponseDto getCommentResponseDto) {
+        CommentAuthorVo author = getCommentResponseDto.getNickname() == null ? null
+                : new CommentAuthorVo(getCommentResponseDto.getAuthorUuid(), getCommentResponseDto.getNickname(),
+                        getCommentResponseDto.getProfileMediaId());
         return new GetCommentResponseVo(getCommentResponseDto.getCommentUuid(), getCommentResponseDto.getPostUuid(),
                 getCommentResponseDto.getParentCommentUuid(), getCommentResponseDto.getDepth().intValue(),
-                getCommentResponseDto.getAuthorUuid(), getCommentResponseDto.getContent(), getCommentResponseDto.isDeleted(),
+                getCommentResponseDto.getAuthorUuid(), author, getCommentResponseDto.getContent(), getCommentResponseDto.isDeleted(),
                 getCommentResponseDto.getLikeCount(), getCommentResponseDto.getReplyCount(), getCommentResponseDto.getLikedByMe(),
                 getCommentResponseDto.getCreatedAt(), getCommentResponseDto.getUpdatedAt());
     }
