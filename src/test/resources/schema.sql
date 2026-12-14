@@ -1,6 +1,8 @@
 CREATE TABLE member_nickname (
     member_uuid CHAR(36) PRIMARY KEY,
-    nickname VARCHAR(50) NOT NULL
+    nickname VARCHAR(50) NOT NULL,
+    profile_media_id CHAR(36) NULL,
+    withdrawn BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE TABLE post (

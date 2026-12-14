@@ -28,7 +28,7 @@ docker compose --env-file .env -f deploy/service.yml up
 
 `.env` 는 커밋하지 않습니다. yml 에 `:-기본값` 이 있는 키는 `.env` 와 Actions 변수가 모두 없으면 그 기본값을 씁니다. `:?` 인 키는 값이 없으면 배포가 멈춥니다.
 
-이 서비스의 변수는 `SPRING_PROFILES_ACTIVE` 입니다. 비밀값으로 채우는 이름은 `DATA_SERVER_HOST`, `MYSQL_PORT`, `REDIS_PORT`, `REDIS_PASSWORD`, `REMOTE_DB_USER`, `REMOTE_DB_PASSWORD` 입니다. 비어 있어도 되는 값은 없음 입니다.
+이 서비스의 변수는 `SPRING_PROFILES_ACTIVE` 입니다. 비밀값으로 채우는 이름은 `DATA_SERVER_HOST`, `MYSQL_PORT`, `REMOTE_DB_USER`, `REMOTE_DB_PASSWORD` 입니다. 비어 있어도 되는 값은 없음 입니다.
 
 배포는 이 저장소의 `deploy/service.yml` 만 사용하고, 네트워크 `louiekury-network` 에 붙습니다. 프로젝트 이름은 `deploy-service` 입니다. 바꾸려면 변수 `COMPOSE_PROJECT_NAME`, `DOCKER_NETWORK` 를 둡니다.
 
@@ -38,13 +38,9 @@ docker compose --env-file .env -f deploy/service.yml up
 
 ### 댓글 작성자 정보
 
-댓글·답글 목록과 단건 조회는 기존 `authorUuid`와 함께 `author.memberUuid`, `author.nickname`, `author.profileMedia.mediaId`를 반환합니다. 사진이 없으면 `profileMedia`가 null입니다. 삭제된 댓글과 탈퇴 처리된 회원은 `author`를 null로 반환합니다.
+댓글·답글 목록과 단건 조회는 기존 `authorUuid`와 함께 `author.memberUuid`, `author.nickname`, `author.profileMedia.mediaId`, `author.profileImageUrl`을 반환합니다. 사진이 없으면 두 사진 필드가 null입니다. 삭제된 댓글과 탈퇴 처리된 회원은 `author`를 null로 반환합니다.
 
-기존 커뮤니티 DB의 `member_nickname`을 읽기 전용으로 사용합니다. `comment-author-profile-v1` 소비자 그룹은 `member.profile.v1`의 보관 중인 이벤트부터 읽어 Redis의 `comment:author:v1:` 접두사 아래에 공개 닉네임과 사진 ID를 반영합니다. 탈퇴 시에는 프로필을 지우고 이전 이벤트로 복원되지 않도록 탈퇴 표시를 남깁니다. Redis 접속 설정은 기존 배포 변수를 사용합니다.
-
-이벤트가 없는 기존 회원은 커뮤니티 닉네임만 표시됩니다. Redis 연결 장애 시에는 탈퇴 여부를 알 수 없어 작성자 프로필을 생략하고 댓글 본문은 반환합니다. Redis 데이터를 초기화하면 Kafka 보관 기간 이전의 사진과 탈퇴 정보를 복원할 수 없으므로 이 키를 임시 캐시처럼 지우지 마세요.
-
-내 PC에서 전용 테스트 Redis를 실행한 뒤 `COMMENT_TEST_REDIS_PORT`에 로컬 포트를 지정하고 `./gradlew test --rerun-tasks`를 실행하면 내장 Kafka와 Redis를 사용하는 사진 교체·삭제·탈퇴 테스트가 포함됩니다. 이 테스트는 임의 UUID의 데이터를 저장하므로 공유 Redis와 분리해 실행하세요.
+댓글 서비스 배포 전에 게시글 서비스 저장소의 `deploy/member-profile.sql`을 실행하고 게시글 서비스에서 프로필 이벤트를 반영했는지 확인합니다. 댓글은 같은 `svc_community.member_nickname`을 읽기 전용으로 사용합니다. 이전 버전의 `comment-author-profile-v1` 소비자와 Redis 조회는 사용하지 않습니다. 이전 버전으로 되돌릴 필요가 없어진 뒤에는 사용하지 않는 `comment:author:v1:` 키만 별도로 정리합니다.
 
 ### 기존 배포 절차
 

@@ -19,6 +19,12 @@ public class MemberNicknameEntity {
     @Column(nullable = false, length = 50)
     private String nickname;
 
+    @Column(name = "profile_media_id", length = 36)
+    private UUID profileMediaId;
+
+    @Column(nullable = false)
+    private boolean withdrawn;
+
     protected MemberNicknameEntity() {
     }
 }
