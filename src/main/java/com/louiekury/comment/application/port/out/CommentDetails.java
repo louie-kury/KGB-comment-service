@@ -8,12 +8,19 @@ public class CommentDetails {
     private final long likeCount;
     private final long replyCount;
     private final Boolean likedByMe;
+    private final String nickname;
 
-    public CommentDetails(CommentDomain commentDomain, long likeCount, long replyCount, Boolean likedByMe) {
+    public CommentDetails(CommentDomain commentDomain, long likeCount, long replyCount, Boolean likedByMe,
+                          String nickname) {
         this.commentDomain = commentDomain;
         this.likeCount = likeCount;
         this.replyCount = replyCount;
         this.likedByMe = likedByMe;
+        this.nickname = nickname;
+    }
+
+    public String getNickname() {
+        return nickname;
     }
 
     public CommentDomain getCommentDomain() {

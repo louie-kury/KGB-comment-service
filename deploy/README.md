@@ -36,6 +36,18 @@ docker compose --env-file .env -f deploy/service.yml up
 
 ## 배포 확인
 
+### 댓글 작성자 정보
+
+댓글·답글 목록과 단건 조회는 기존 `authorUuid`와 함께 `author.memberUuid`, `author.nickname`, `author.profileMedia.mediaId`를 반환합니다. 사진이 없으면 `profileMedia`가 null입니다. 삭제된 댓글과 탈퇴 처리된 회원은 `author`를 null로 반환합니다.
+
+기존 커뮤니티 DB의 `member_nickname`을 읽기 전용으로 사용합니다. `comment-author-profile-v1` 소비자 그룹은 `member.profile.v1`의 보관 중인 이벤트부터 읽어 Redis의 `comment:author:v1:` 접두사 아래에 공개 닉네임과 사진 ID를 반영합니다. 탈퇴 시에는 프로필을 지우고 이전 이벤트로 복원되지 않도록 탈퇴 표시를 남깁니다. Redis 접속 설정은 기존 배포 변수를 사용합니다.
+
+이벤트가 없는 기존 회원은 커뮤니티 닉네임만 표시됩니다. Redis 연결 장애 시에는 탈퇴 여부를 알 수 없어 작성자 프로필을 생략하고 댓글 본문은 반환합니다. Redis 데이터를 초기화하면 Kafka 보관 기간 이전의 사진과 탈퇴 정보를 복원할 수 없으므로 이 키를 임시 캐시처럼 지우지 마세요.
+
+내 PC에서 전용 테스트 Redis를 실행한 뒤 `COMMENT_TEST_REDIS_PORT`에 로컬 포트를 지정하고 `./gradlew test --rerun-tasks`를 실행하면 내장 Kafka와 Redis를 사용하는 사진 교체·삭제·탈퇴 테스트가 포함됩니다. 이 테스트는 임의 UUID의 데이터를 저장하므로 공유 Redis와 분리해 실행하세요.
+
+### 기존 배포 절차
+
 댓글 서비스 배포 전에 MySQL에서 [좋아요 수 마이그레이션](mysql/001_comment_like_count.sql)을 실행합니다. 스크립트는 `post_comment.like_count`가 없으면 추가하고, `comment_like`의 기존 기록으로 댓글별 수를 채웁니다. 이미 좋아요 컨슈머를 운영 중이면 집계 중에는 컨슈머를 중지합니다. 같은 DB에 `svc_community.reaction_request` 테이블이 있어야 합니다.
 
 Kafka 브로커에서 아래 명령으로 좋아요 토픽을 준비합니다. 서비스는 `DATA_SERVER_HOST:9092`로 접속합니다. `comment-like-batch` 컨슈머 그룹은 한 번에 최대 100건을 받아 MySQL에 커밋한 뒤 오프셋을 커밋합니다.

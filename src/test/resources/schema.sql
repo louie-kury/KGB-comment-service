@@ -1,3 +1,8 @@
+CREATE TABLE member_nickname (
+    member_uuid CHAR(36) PRIMARY KEY,
+    nickname VARCHAR(50) NOT NULL
+);
+
 CREATE TABLE post (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     uuid CHAR(36) NOT NULL UNIQUE,

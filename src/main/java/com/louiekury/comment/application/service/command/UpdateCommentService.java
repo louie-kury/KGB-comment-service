@@ -3,7 +3,7 @@ package com.louiekury.comment.application.service.command;
 import com.louiekury.comment.application.port.in.command.UpdateCommentUseCase;
 import com.louiekury.comment.application.port.in.dto.GetCommentResponseDto;
 import com.louiekury.comment.application.port.in.dto.UpdateCommentRequestDto;
-import com.louiekury.comment.application.port.out.CommentQueryPort;
+import com.louiekury.comment.application.port.in.query.GetCommentsUseCase;
 import com.louiekury.comment.application.port.out.CommentRepositoryPort;
 import com.louiekury.comment.domain.model.CommentContent;
 import com.louiekury.comment.domain.model.CommentDomain;
@@ -16,11 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class UpdateCommentService implements UpdateCommentUseCase {
 
     private final CommentRepositoryPort commentRepositoryPort;
-    private final CommentQueryPort commentQueryPort;
+    private final GetCommentsUseCase getCommentsUseCase;
 
-    public UpdateCommentService(CommentRepositoryPort commentRepositoryPort, CommentQueryPort commentQueryPort) {
+    public UpdateCommentService(CommentRepositoryPort commentRepositoryPort, GetCommentsUseCase getCommentsUseCase) {
         this.commentRepositoryPort = commentRepositoryPort;
-        this.commentQueryPort = commentQueryPort;
+        this.getCommentsUseCase = getCommentsUseCase;
     }
 
     @Override
@@ -31,6 +31,6 @@ public class UpdateCommentService implements UpdateCommentUseCase {
         UUID authorUuid = updateCommentRequestDto.getAuthorUuid();
         commentRepositoryPort.changeOwnedComment(commentUuid, authorUuid, (CommentDomain commentDomain) ->
                 commentDomain.updateContent(commentContent, commentRepositoryPort.hasVisibleReplies(commentUuid)));
-        return new GetCommentResponseDto(commentQueryPort.findDetail(commentUuid, authorUuid));
+        return getCommentsUseCase.getComment(commentUuid, authorUuid);
     }
 }
