@@ -29,11 +29,9 @@ jobs:
           COMMENT_LIKE_CONFIRMED_CRON: ${{ vars.COMMENT_LIKE_CONFIRMED_CRON || '-' }}
           SWAGGER_ENABLED: ${{ vars.SWAGGER_ENABLED || secrets.SWAGGER_ENABLED }}
           MYSQL_PORT: ${{ vars.MYSQL_PORT || secrets.MYSQL_PORT }}
-          REDIS_PORT: ${{ vars.REDIS_PORT || secrets.REDIS_PORT }}
           DATA_SERVER_HOST: ${{ vars.DATA_SERVER_HOST || secrets.DATA_SERVER_HOST }}
           REMOTE_DB_USER: ${{ vars.REMOTE_DB_USER || secrets.REMOTE_DB_USER }}
           REMOTE_DB_PASSWORD: ${{ vars.REMOTE_DB_PASSWORD || secrets.REMOTE_DB_PASSWORD }}
-          REDIS_PASSWORD: ${{ vars.REDIS_PASSWORD || secrets.REDIS_PASSWORD }}
           EUREKA_SERVER_URL: ${{ vars.EUREKA_SERVER_URL || secrets.EUREKA_SERVER_URL }}
           EUREKA_INSTANCE_HOSTNAME: ${{ vars.EUREKA_INSTANCE_HOSTNAME || secrets.EUREKA_INSTANCE_HOSTNAME }}
         run: |

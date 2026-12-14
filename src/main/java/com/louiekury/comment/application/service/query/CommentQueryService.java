@@ -3,15 +3,9 @@ package com.louiekury.comment.application.service.query;
 import com.louiekury.comment.application.port.in.dto.GetCommentRequestDto;
 import com.louiekury.comment.application.port.in.dto.GetCommentResponseDto;
 import com.louiekury.comment.application.port.in.query.GetCommentsUseCase;
-import com.louiekury.comment.application.port.out.CommentAuthorProfile;
-import com.louiekury.comment.application.port.out.CommentAuthorProfilePort;
-import com.louiekury.comment.application.port.out.CommentDetails;
 import com.louiekury.comment.application.port.out.CommentQueryPort;
 import com.louiekury.comment.domain.exception.CommentException;
 import com.louiekury.comment.domain.exception.CommentException.Reason;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -25,11 +19,9 @@ public class CommentQueryService implements GetCommentsUseCase {
     private static final Sort POPULAR = Sort.by(Sort.Direction.DESC, "likeCount").and(LATEST);
 
     private final CommentQueryPort commentQueryPort;
-    private final CommentAuthorProfilePort commentAuthorProfilePort;
 
-    public CommentQueryService(CommentQueryPort commentQueryPort, CommentAuthorProfilePort commentAuthorProfilePort) {
+    public CommentQueryService(CommentQueryPort commentQueryPort) {
         this.commentQueryPort = commentQueryPort;
-        this.commentAuthorProfilePort = commentAuthorProfilePort;
     }
 
     @Override
@@ -43,8 +35,8 @@ public class CommentQueryService implements GetCommentsUseCase {
         } else {
             throw new CommentException(Reason.INVALID_FILTER, "sort는 popular 또는 latest여야 합니다.");
         }
-        return withAuthors(commentQueryPort.findTopLevelComments(postUuid, getCommentRequestDto.getViewerUuid(),
-                pageRequest(getCommentRequestDto, sort)));
+        return commentQueryPort.findTopLevelComments(postUuid, getCommentRequestDto.getViewerUuid(),
+                pageRequest(getCommentRequestDto, sort)).map(GetCommentResponseDto::new);
     }
 
     @Override
@@ -53,27 +45,13 @@ public class CommentQueryService implements GetCommentsUseCase {
         if (order != null && !"latest".equals(order)) {
             throw new CommentException(Reason.INVALID_FILTER, "답글은 최신순으로만 조회할 수 있습니다.");
         }
-        return withAuthors(commentQueryPort.findReplies(parentCommentUuid, getCommentRequestDto.getViewerUuid(),
-                pageRequest(getCommentRequestDto, LATEST)));
-    }
-
-    private Page<GetCommentResponseDto> withAuthors(Page<CommentDetails> page) {
-        List<UUID> ids = page.stream().map(row -> row.getCommentDomain().getVisibleAuthorUuid())
-                .filter(Objects::nonNull).distinct().toList();
-        Map<UUID, CommentAuthorProfile> profiles = commentAuthorProfilePort.findAll(ids);
-        return page.map(row -> {
-            UUID id = row.getCommentDomain().getVisibleAuthorUuid();
-            return new GetCommentResponseDto(row, id == null ? null : profiles.get(id));
-        });
+        return commentQueryPort.findReplies(parentCommentUuid, getCommentRequestDto.getViewerUuid(),
+                pageRequest(getCommentRequestDto, LATEST)).map(GetCommentResponseDto::new);
     }
 
     @Override
     public GetCommentResponseDto getComment(UUID commentUuid, UUID viewerUuid) {
-        CommentDetails row = commentQueryPort.findDetail(commentUuid, viewerUuid);
-        UUID authorUuid = row.getCommentDomain().getVisibleAuthorUuid();
-        CommentAuthorProfile profile = authorUuid == null ? null
-                : commentAuthorProfilePort.findAll(List.of(authorUuid)).get(authorUuid);
-        return new GetCommentResponseDto(row, profile);
+        return new GetCommentResponseDto(commentQueryPort.findDetail(commentUuid, viewerUuid));
     }
 
     private PageRequest pageRequest(GetCommentRequestDto getCommentRequestDto, Sort sort) {

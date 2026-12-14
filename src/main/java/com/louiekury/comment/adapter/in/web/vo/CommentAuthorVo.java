@@ -25,6 +25,10 @@ public class CommentAuthorVo {
         return profileMedia;
     }
 
+    public String getProfileImageUrl() {
+        return profileMedia == null ? null : "/api/media/" + profileMedia.getMediaId();
+    }
+
     public static class ProfileMediaVo {
         private final UUID mediaId;
 
