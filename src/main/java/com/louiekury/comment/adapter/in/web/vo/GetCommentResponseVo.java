@@ -11,6 +11,7 @@ public class GetCommentResponseVo {
     private final UUID parentCommentUuid;
     private final Integer depth;
     private final UUID authorUuid;
+    private final CommentAuthorVo author;
     private final String content;
     private final Boolean deleted;
     private final Long likeCount;
@@ -20,7 +21,7 @@ public class GetCommentResponseVo {
     private final LocalDateTime updatedAt;
 
     public GetCommentResponseVo(UUID commentUuid, UUID postUuid, UUID parentCommentUuid, Integer depth,
-                                UUID authorUuid, String content, Boolean deleted, Long likeCount,
+                                UUID authorUuid, CommentAuthorVo author, String content, Boolean deleted, Long likeCount,
                                 Long replyCount, Boolean likedByMe, LocalDateTime createdAt,
                                 LocalDateTime updatedAt) {
         this.commentUuid = commentUuid;
@@ -28,6 +29,7 @@ public class GetCommentResponseVo {
         this.parentCommentUuid = parentCommentUuid;
         this.depth = depth;
         this.authorUuid = authorUuid;
+        this.author = author;
         this.content = content;
         this.deleted = deleted;
         this.likeCount = likeCount;
@@ -60,6 +62,10 @@ public class GetCommentResponseVo {
 
     public UUID getAuthorUuid() {
         return authorUuid;
+    }
+
+    public CommentAuthorVo getAuthor() {
+        return author;
     }
 
     public String getContent() {

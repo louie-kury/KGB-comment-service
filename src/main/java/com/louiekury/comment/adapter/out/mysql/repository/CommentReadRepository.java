@@ -31,8 +31,12 @@ public interface CommentReadRepository extends Repository<CommentEntity, Long> {
                           and leaf.deletedAt is null))))
             """;
     String VISIBLE = "(c.deletedAt is null or exists (select child.id " + VISIBLE_CHILDREN + "))";
-    String PAGE_ROWS = """
-            from CommentEntity c where c.postUuid = :postUuid
+    String COMMENT_ROWS = """
+            from CommentEntity c
+            left join MemberNicknameEntity n on n.memberUuid = c.authorUuid and c.deletedAt is null
+            """;
+    String PAGE_ROWS = COMMENT_ROWS + """
+            where c.postUuid = :postUuid
               and ((:parentUuid is null and c.parentCommentUuid is null) or c.parentCommentUuid = :parentUuid)
             """ + " and " + VISIBLE;
     String FIELDS = """
@@ -45,7 +49,7 @@ public interface CommentReadRepository extends Repository<CommentEntity, Long> {
                 case when :viewerUuid is null then null
                      when exists (select reaction.id from CommentLikeEntity reaction
                                   where reaction.commentUuid = c.uuid and reaction.actorUuid = :viewerUuid)
-                     then true else false end)
+                     then true else false end, n.nickname)
             """;
 
     @Query(value = FIELDS + PAGE_ROWS, countQuery = "select count(c.id) " + PAGE_ROWS)
@@ -58,8 +62,8 @@ public interface CommentReadRepository extends Repository<CommentEntity, Long> {
     @Query("select exists (select child.id " + VISIBLE_CHILDREN + ") from CommentEntity c where c.uuid = :commentUuid")
     boolean hasVisibleReplies(@Param("commentUuid") UUID commentUuid);
 
-    @Query(FIELDS + """
-            from CommentEntity c join PostEntity p on p.uuid = c.postUuid
+    @Query(FIELDS + COMMENT_ROWS + """
+            join PostEntity p on p.uuid = c.postUuid
             where c.uuid = :commentUuid and c.deletedAt is null and p.deletedAt is null
             """)
     Optional<CommentDetails> findDetail(@Param("commentUuid") UUID commentUuid, @Param("viewerUuid") UUID viewerUuid);
