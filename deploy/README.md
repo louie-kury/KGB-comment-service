@@ -105,9 +105,11 @@ Kafka 키 `ddcb61f9-8cd6-45e2-b58b-11b2a4fbd884`
 
 기존 요청 토픽은 `community.comment.like.v1`입니다. 배치에서 좋아요가 새로 저장되면 같은 트랜잭션에서 outbox에 기록합니다. 중복 요청이나 취소만으로는 기록하지 않습니다. 취소 이후 별도 배치에서 다시 좋아요를 누르면 새 이벤트가 생깁니다.
 
-제안한 발행 토픽은 `comment.comment-like.v1`이며 Kafka 키와 `aggregateUuid`는 대상 댓글 또는 대댓글 UUID입니다. 이벤트 본문에는 `eventId`, `eventType`(`comment.comment-like.confirmed`), `aggregateUuid`, `occurredAt`(UTC), `payload`가 있습니다. `payload`에는 누른 사람의 `actorUuid`, 대상 댓글 작성자의 `authorUuid`, 원글의 `postUuid`가 들어갑니다. 전송 실패 시 같은 본문을 재전송하므로 수신자는 `eventId`로 중복을 제거합니다.
+발행 토픽은 `comment.comment-like.v1`이며 Kafka 키와 `aggregateUuid`는 대상 댓글 또는 대댓글 UUID입니다. 이벤트 본문에는 `eventId`, `eventType`(`comment.comment-like.confirmed`), `aggregateUuid`, `occurredAt`(UTC), `payload`가 있습니다. `payload`에는 누른 사람의 `actorUuid`, 대상 댓글 작성자의 `authorUuid`, 원글의 `postUuid`가 들어갑니다. 전송 실패 시 같은 본문을 재전송하므로 수신자는 `eventId`로 중복을 제거합니다.
 
-GitHub Environment 변수 `COMMENT_LIKE_CONFIRMED_CRON`의 기본값은 `-`입니다. 작성 알림은 독립적으로 계속 발행됩니다. 아래 조회로 누적분을 확인하고 원본 토픽 쓰기·읽기, 소비 그룹, DLT 쓰기 권한과 과거 알림 범위를 합의한 뒤 dev에서 `* * * * * *`로 배포합니다. 활성화 시 누적분도 전부 발행됩니다.
+개발·운영 배포와 직접 실행 모두 기본으로 매초(`* * * * * *`) 미발행 이벤트를 조회합니다. **첫 실행 시 기존 누적분도 모두 발행합니다.** 배포 전에 아래 쿼리로 누적분을 확인하고 원본 토픽 쓰기·읽기, 소비 그룹 사용, DLT 쓰기 권한을 확인합니다. 알림 서비스가 수신하려면 `NOTIFICATION_KAFKA_ENABLED`와 `NOTIFICATION_KAFKA_COMMENT_LIKE_ENABLED`가 모두 `true`여야 합니다.
+
+GitHub Environment 또는 Compose의 `COMMENT_LIKE_CONFIRMED_CRON`을 `-`로 지정하고 재배포하면 좋아요 발행만 중지됩니다. 중지 중에도 outbox 기록과 댓글 작성 이벤트 발행은 계속됩니다. 값을 비우거나 삭제하고 재배포하면 매초 발행을 재개합니다.
 
 ```sql
 SELECT COUNT(*) AS pending_count, MIN(occurred_at) AS oldest_utc
