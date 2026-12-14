@@ -48,7 +48,7 @@ public class CommentOutboxPublisher {
         publish(List.of(LEGACY_TYPE, CommentCreatedEvent.TYPE), topic);
     }
 
-    @Scheduled(cron = "${comment.like-confirmed-cron:-}", zone = "UTC")
+    @Scheduled(cron = "${comment.like-confirmed-cron:* * * * * *}", zone = "UTC")
     public void publishLikes() {
         publish(List.of(CommentOutboxEntity.LIKE_TYPE), likeTopic);
     }
